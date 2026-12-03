@@ -167,6 +167,7 @@ select.btn{appearance:auto}
 .kv{display:flex;gap:14px;flex-wrap:wrap;font-family:Verdana,sans-serif;font-size:12px;color:var(--dim);margin:6px 0}
 .kv b{color:var(--text)}
 .foot{font-size:12px;color:var(--dim);text-align:center;padding:4px 10px 14px;font-family:Verdana,sans-serif}
+.debuglog{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;max-height:340px;overflow-y:auto;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px;margin:10px 0 0;user-select:text;text-align:left}
 [hidden]{display:none !important}
 </style>
 </head>
@@ -308,6 +309,17 @@ select.btn{appearance:auto}
       <button class="btn danger" id="resetBtn">Reset everything</button>
       <span id="resetConfirm" hidden style="font-family:Verdana,sans-serif;font-size:13px"> Start fresh with $500 and cleared stats?
         <button class="btn danger" id="resetYes">Yes, reset</button> <button class="btn" id="resetNo">Cancel</button></span>
+    </div>
+    <h3>Debug log</h3>
+    <div class="card">
+      <p style="font-family:Verdana,sans-serif;font-size:13px;margin-top:0">Every roll is recorded as plain text: the dice, the puck, every bet up before the roll, what each bet did, the roll net, and your bankroll and on-table totals before and after. Copy it and paste it anywhere to share a roll for checking. The last 200 rolls are kept, saved with your game in this browser.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button class="btn gold" id="copyLogBtn">Copy log</button>
+        <button class="btn" id="copyLastRollBtn">Copy last roll</button>
+        <button class="btn danger" id="clearLogBtn">Clear</button>
+        <span id="debugCopyOut" style="font-family:Verdana,sans-serif;font-size:12px;color:var(--dim)"></span>
+      </div>
+      <pre class="debuglog" id="debugLogView">No rolls recorded yet.</pre>
     </div>
   </section>
 
@@ -812,6 +824,7 @@ let settings = Object.assign({}, defaultSettings);
 let stats = emptyStats();
 let table = freshTable(1);
 let history = [];            // [{d1,d2,total,net}], newest first
+let debugLog = [];           // [plain-text roll blocks], oldest first, capped at 200
 let coachLog = ["Welcome to the table. Pick a chip, tap a spot to bet, then roll."];
 let chip = 25;
 let mode = "bet";            // bet | down | odds
@@ -825,7 +838,7 @@ const seenInfo = new Set();
 
 function save(){
   try{
-    localStorage.setItem(LS_KEY, JSON.stringify({ bankroll:bankroll, settings:settings, stats:stats, table:table, history:history.slice(0,60), coachLog:coachLog.slice(0,40), dice:dice, nextComeId:nextComeId }));
+    localStorage.setItem(LS_KEY, JSON.stringify({ bankroll:bankroll, settings:settings, stats:stats, table:table, history:history.slice(0,60), coachLog:coachLog.slice(0,40), dice:dice, nextComeId:nextComeId, debugLog:debugLog.slice(-200) }));
   }catch(e){ /* storage full or blocked: the game continues in memory */ }
 }
 function load(){
@@ -838,6 +851,7 @@ function load(){
     if(v.stats) stats = Object.assign(emptyStats(), v.stats);
     if(v.table && v.table.bets) table = Object.assign(freshTable(1), v.table);
     if(Array.isArray(v.history)) history = v.history;
+    if(Array.isArray(v.debugLog)) debugLog = v.debugLog.filter((x)=>typeof x === "string").slice(-200);
     if(Array.isArray(v.coachLog) && v.coachLog.length) coachLog = v.coachLog;
     if(Array.isArray(v.dice)) dice = v.dice;
     if(typeof v.nextComeId === "number") nextComeId = v.nextComeId;
@@ -1047,10 +1061,57 @@ function tapDontComeBox(){
 }
 
 /* ---------------- rolling ---------------- */
+/* Debug log helpers: snapshot every bet on a table as plain-text lines
+   (type, number, amount, working/off status), and turn a roll's per-bet
+   delta into labeled net parts for the dealer summary and the log. */
+function betSnapshotLines(tbl){
+  const b = tbl.bets;
+  const comeOut = tbl.point === null;
+  const out = [];
+  const add = (label, amt, status)=>{ if(amt > 0) out.push(label + " " + money(amt) + " (" + (status || "working") + ")"); };
+  add("Pass Line", b.pass);
+  add("Don't Pass", b.dontPass);
+  add("Pass Odds", b.passOdds);
+  add("Don't Odds", b.dontPassOdds);
+  for(const cb of b.come) out.push("Come" + (cb.point ? " on " + cb.point : " (pending)") + " " + money(cb.amount) + (cb.odds > 0 ? " + " + money(cb.odds) + " odds" : "") + " (working)");
+  for(const cb of b.dontCome) out.push("Don't Come" + (cb.point ? " on " + cb.point : " (pending)") + " " + money(cb.amount) + (cb.odds > 0 ? " + " + money(cb.odds) + " odds" : "") + " (working)");
+  for(const n of BOX_NUMBERS){ const amt = b.place[String(n)] || 0; if(amt > 0) out.push("Place " + n + " " + money(amt) + (comeOut ? " (off, come-out roll)" : " (working)")); }
+  add("Field", b.field);
+  add("Any Seven", b.anySeven);
+  add("Any Craps", b.anyCraps);
+  add("C&E", b.ce);
+  add("Horn", b.horn);
+  for(const n of [4,6,8,10]){ const amt = b.hard[String(n)] || 0; if(amt > 0) out.push("Hard " + n + " " + money(amt) + (comeOut ? " (off, come-out roll)" : " (working)")); }
+  for(const n of [2,3,11,12]){ const amt = b.prop[String(n)] || 0; if(amt > 0) out.push("Single-number " + n + " " + money(amt) + " (working)"); }
+  for(const k of Object.keys(b.hop)){ const amt = b.hop[k] || 0; if(amt > 0) out.push("Hop " + k + " " + money(amt) + " (working)"); }
+  add("ATS Small", b.atsSmall);
+  add("ATS Tall", b.atsTall);
+  add("ATS Make 'Em All", b.atsAll);
+  add("Fire Bet", b.fire);
+  for(const n of REPEATER_NUMBERS){ const amt = b.repeater[String(n)] || 0; if(amt > 0) out.push("Repeater " + n + " " + money(amt) + " (working)"); }
+  return out;
+}
+function perBetNetParts(delta){
+  const parts = [];
+  for(const k of Object.keys(delta)){
+    const n = round2((delta[k].won || 0) - (delta[k].lost || 0));
+    if(n !== 0) parts.push({ label: BET_LABEL[k] || k, net: n });
+  }
+  return parts;
+}
 function finishRoll(d1, d2){
+  const beforeTable = table;
+  const bankrollBefore = bankroll;
+  const onTableBefore = totalOnTable(beforeTable.bets);
+  const pointBefore = beforeTable.point;
+  const shooterBefore = beforeTable.shooter;
+  const rollNumber = stats.totalRolls + 1;
+  const betsBeforeLines = betSnapshotLines(beforeTable);
   const outcome = resolveRoll(table, d1, d2, settings);
   const t = d1 + d2;
   const net = round2(Object.values(outcome.byBetDelta).reduce((a, x)=>a + x.won - x.lost, 0));
+  const parts = perBetNetParts(outcome.byBetDelta);
+  const summaryLine = parts.length ? "Roll net " + signedMoney(net) + ": " + parts.map((p)=>p.label + " " + signedMoney(p.net)).join(" · ") : "Roll net $0: no bets decided on this roll.";
   bankroll = round2(bankroll + outcome.credited);
   table = outcome.next;
   stats.totalRolls += 1;
@@ -1065,8 +1126,27 @@ function finishRoll(d1, d2){
   stats.longestRoll = Math.max(stats.longestRoll, outcome.sevenOut ? lastShooterLen : outcome.next.rollsThisShooter);
   stats.biggestWin = Math.max(stats.biggestWin, outcome.credited);
   history = [{ d1:d1, d2:d2, total:t, net:net }].concat(history).slice(0, 60);
+  const betsAfterLines = betSnapshotLines(table);
+  const blockLines = [
+    "Roll #" + rollNumber + " - Shooter " + shooterBefore,
+    "Dice: " + d1 + " + " + d2 + " = " + t + (d1 === d2 ? " (hard)" : ""),
+    "Puck before roll: " + (pointBefore === null ? "OFF (come-out roll)" : "ON, point " + pointBefore),
+    "Props stay up: " + (settings.propsStayUp ? "ON" : "OFF"),
+    "Bets before roll:"
+  ].concat(betsBeforeLines.length ? betsBeforeLines.map((x)=>"- " + x) : ["- (no bets on the table)"])
+   .concat(["Outcomes:"])
+   .concat(outcome.lines.length ? outcome.lines.map((x)=>"- " + x) : ["- No bets ride on it."])
+   .concat([
+    "Per-bet net: " + (parts.length ? parts.map((p)=>p.label + " " + signedMoney(p.net)).join(" · ") : "none"),
+    summaryLine,
+    "Bankroll: " + money(bankrollBefore) + " -> " + money(bankroll),
+    "On table: " + money(onTableBefore) + " -> " + money(totalOnTable(table.bets)),
+    "Bets after roll:"
+   ])
+   .concat(betsAfterLines.length ? betsAfterLines.map((x)=>"- " + x) : ["- (no bets on the table)"]);
+  debugLog = debugLog.concat([blockLines.join("\n")]).slice(-200);
   const head = d1 + " + " + d2 + " = " + t + (d1 === d2 ? " (hard)." : ".");
-  say([head].concat(outcome.lines.length ? outcome.lines : ["No bets ride on it."]));
+  say([head].concat(outcome.lines.length ? outcome.lines : ["No bets ride on it."], [summaryLine]));
   if(outcome.sevenOut){ auto = false; $("autoBtn").classList.remove("on"); }
   save(); render();
 }
@@ -1454,7 +1534,26 @@ function renderStats(){
     lh += "<span>" + n + "</span>";
   }
   bars.innerHTML = bh; labs.innerHTML = lh;
+  const dlv = $("debugLogView");
+  if(dlv) dlv.textContent = debugLog.length ? debugLog.join("\n\n") : "No rolls recorded yet. Roll the dice and the record appears here.";
   renderSettings();
+}
+function fallbackCopyText(txt){
+  const ta = document.createElement("textarea");
+  ta.value = txt;
+  ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand("copy"); }catch(e){ /* the log stays selectable in the panel */ }
+  ta.remove();
+}
+function copyDebugText(txt, doneMsg){
+  const out = $("debugCopyOut");
+  if(!txt){ if(out) out.textContent = "Nothing to copy yet."; return; }
+  const done = ()=>{ if(out) out.textContent = doneMsg; };
+  if(navigator.clipboard && typeof navigator.clipboard.writeText === "function"){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>{ fallbackCopyText(txt); done(); });
+  } else { fallbackCopyText(txt); done(); }
 }
 function renderSettings(){
   const card = $("settingsCard");
@@ -1555,11 +1654,18 @@ function init(){
     const sevens = dist["7"] || 0;
     $("simOut").textContent = " 1,000 fresh rolls: chi-square " + chi2.toFixed(2) + " (fair under 18.31 at p = 0.05) · sevens " + sevens + " of 1,000 (expected ≈167). This check does not touch your game or stats.";
   });
+  $("copyLogBtn").addEventListener("click", ()=>copyDebugText(debugLog.join("\n\n"), "Full log copied (" + debugLog.length + " roll" + (debugLog.length === 1 ? "" : "s") + ")."));
+  $("copyLastRollBtn").addEventListener("click", ()=>copyDebugText(debugLog.length ? debugLog[debugLog.length - 1] : "", "Last roll copied."));
+  $("clearLogBtn").addEventListener("click", ()=>{
+    debugLog = [];
+    save(); renderStats();
+    const out = $("debugCopyOut"); if(out) out.textContent = "Log cleared.";
+  });
   $("resetBtn").addEventListener("click", ()=>{ $("resetConfirm").hidden = false; });
   $("resetNo").addEventListener("click", ()=>{ $("resetConfirm").hidden = true; });
   $("resetYes").addEventListener("click", ()=>{
     bankroll = 500; settings = Object.assign({}, defaultSettings); stats = emptyStats();
-    table = freshTable(1); history = []; dice = [3,4]; nextComeId = 1;
+    table = freshTable(1); history = []; debugLog = []; dice = [3,4]; nextComeId = 1;
     coachLog = ["Fresh table. $500 buy-in, place your bets."];
     try{ localStorage.removeItem(LS_KEY); }catch(e){}
     $("resetConfirm").hidden = true;
