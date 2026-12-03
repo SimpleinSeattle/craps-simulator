@@ -432,7 +432,7 @@ function chiSquareTotals(distribution, totalRolls){
   return chi2;
 }
 
-function emptyBets(){ return { pass:0, dontPass:0, passOdds:0, dontPassOdds:0, come:[], dontCome:[], place:{}, field:0, anySeven:0, anyCraps:0, ce:0, horn:0, hard:{}, prop:{}, hop:{}, atsSmall:0, atsTall:0, atsAll:0, fire:0, repeater:{}, repeaterBase:{} }; }
+function emptyBets(){ return { pass:0, passPut:0, dontPass:0, passOdds:0, dontPassOdds:0, come:[], dontCome:[], place:{}, field:0, anySeven:0, anyCraps:0, ce:0, horn:0, hard:{}, prop:{}, hop:{}, atsSmall:0, atsTall:0, atsAll:0, fire:0, repeater:{}, repeaterBase:{} }; }
 function freshTable(shooter){ return { point:null, shooter:shooter||1, rollsThisShooter:0, rollsThisCycle:0, bets:emptyBets(), atsHits:[], firePoints:[], repeaterHits:{}, shooterRolled:false }; }
 
 const BOX_NUMBERS = [4,5,6,8,9,10];
@@ -726,7 +726,7 @@ function resolveRoll(prev, d1, d2, settings){
 "use strict";
 /* ---------------- reference data ---------------- */
 const BET_INFO = {
-  pass:{name:"Pass Line",payout:"1:1",trueOdds:"251:244 against",edge:1.41,edgeLabel:"1.41%",blurb:"The core bet. Come-out 7 or 11 wins, 2, 3 or 12 loses. Any other number becomes the point: roll it again before a 7 and you win. Before the point is set you can reduce it or take it down; once the point is established it becomes a contract bet and cannot be reduced or removed, though the odds behind it can come down any time. You can also place it after the point is set (dealers call that a put bet): it skips the come-out, rides the established point, and is a contract bet from placement."},
+  pass:{name:"Pass Line",payout:"1:1",trueOdds:"251:244 against",edge:1.41,edgeLabel:"1.41%",blurb:"The core bet. Come-out 7 or 11 wins, 2, 3 or 12 loses. Any other number becomes the point: roll it again before a 7 and you win. Before the point is set you can reduce it or take it down; once the point is established it becomes a contract bet and cannot be reduced or removed, though the odds behind it can come down any time. You can also place it after the point is set (dealers call that a put bet): it skips the come-out and rides the established point, but it is NOT a contract bet. A put bettor never got the come-out roll, with its 7 and 11 winners, so the house never earned the right to lock the money: a Put flat can be reduced or taken down any time, and taking it all the way down brings its odds down with it. Only an original Pass Line flat, placed before the point, is a true contract bet."},
   dontPass:{name:"Don't Pass",payout:"1:1",trueOdds:"976:949 against",edge:1.36,edgeLabel:"1.36%",blurb:"Betting the shooter fails. Come-out 2 or 3 wins, 7 or 11 loses, 12 pushes (the bar). After the point, a 7 wins and the point loses. Cheapest line bet on the table. Don't-side flats can come down any time."},
   passOdds:{name:"Odds behind Pass",payout:"True odds (2:1 / 3:2 / 6:5)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"The only bet in the casino with no house edge. Backs your Pass bet up to 3-4-5x depending on the point. Always the best place for the next dollar."},
   dontPassOdds:{name:"Odds behind Don't Pass",payout:"True odds (1:2 / 2:3 / 5:6)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"Laying odds on the don't side. You risk more than you win because the 7 is now in your favor, but it still pays true odds with zero house edge. The lay is capped by what it can win: at most 3x your line bet on the 4/10, 4x on the 5/9, and 5x on the 6/8, so a $10 line lays up to $60 on any point."},
@@ -897,6 +897,8 @@ function load(){
     if(v.settings) settings = Object.assign({}, defaultSettings, v.settings);
     if(v.stats) stats = Object.assign(emptyStats(), v.stats);
     if(v.table && v.table.bets) table = Object.assign(freshTable(1), v.table);
+    if(typeof table.bets.passPut !== "number" || !(table.bets.passPut > 0)) table.bets.passPut = 0;
+    if(table.bets.passPut > table.bets.pass) table.bets.passPut = table.bets.pass;
     if(Array.isArray(v.history)) history = v.history;
     if(Array.isArray(v.debugLog)) debugLog = v.debugLog.filter((x)=>typeof x === "string").slice(-200);
     if(Array.isArray(v.coachLog) && v.coachLog.length) coachLog = v.coachLog;
@@ -969,11 +971,34 @@ function tapSimple(field, infoKey){
   if(mode === "down"){
     if(wagerKey === "ats"){ setNotice("ATS bets stay up until they win or a 7 rolls. They can't be taken down."); return; }
     if(field === "pass"){
-      if(table.point !== null){ setNotice("Pass Line is a contract bet once the point ("+table.point+") is set. It can't be reduced or taken down until it wins or loses. The odds behind it can come down any time."); return; }
       if(cur <= 0) return;
+      if(table.point !== null){
+        const putAmt = Math.min(b.passPut || 0, cur);
+        if(putAmt <= 0){ setNotice("Pass Line is a contract bet once the point ("+table.point+") is set. It can't be reduced or taken down until it wins or loses. The odds behind it can come down any time. (A Put bet, placed after the point was set, could come down: this flat went up before the point, so it is a true contract.)"); return; }
+        const amt = Math.min(chip, putAmt);
+        const newFlat = round2(cur - amt);
+        const newPut = round2(putAmt - amt);
+        const maxOdds = newFlat * maxOddsMultiple(table.point);
+        const excessOdds = round2(Math.max(0, b.passOdds - maxOdds));
+        const newOdds = round2(b.passOdds - excessOdds);
+        const totalBack = round2(amt + excessOdds);
+        const nt = JSON.parse(JSON.stringify(table));
+        nt.bets.pass = newFlat; nt.bets.passPut = newPut; nt.bets.passOdds = newOdds;
+        table = nt;
+        bankroll = round2(bankroll + totalBack);
+        addWager("pass", -amt);
+        if(excessOdds > 0) addWager("passOdds", -excessOdds);
+        setNotice(null);
+        const oddsNote = newFlat <= 0 && excessOdds > 0 ? " Its "+money(excessOdds)+" odds come down with it: odds cannot stand without a flat behind them." : (excessOdds > 0 ? " The odds were over the smaller flat's "+maxOddsMultiple(table.point)+"x max, so "+money(excessOdds)+" of odds came down too." : "");
+        if(newFlat <= 0) say(["Put bet taken down: "+money(amt)+" back to your rail."+oddsNote+" A Put can come down any time: it never had a come-out roll, so it was never a contract bet."]);
+        else if(newPut <= 0) say(["Put money taken down: "+money(amt)+" back to your rail."+oddsNote+" The "+money(newFlat)+" Pass Line flat underneath stays up: that part went up before the point, so it is a contract bet."]);
+        else say(["Put bet reduced by "+money(amt)+": "+money(newPut)+" of Put money is still up on the "+table.point+", and it can come down any time."+oddsNote+" "+money(amt)+" back to your rail."]);
+        save(); render();
+        return;
+      }
       const amt = Math.min(chip, cur);
       const remaining = round2(cur - amt);
-      refund(amt, wagerKey, (bb)=>{ bb.pass = remaining; });
+      refund(amt, wagerKey, (bb)=>{ bb.pass = remaining; if(remaining <= 0) bb.passPut = 0; });
       if(remaining > 0) say(["Pass Line reduced by "+money(amt)+" to "+money(remaining)+". No point is set yet, so it can still come down. "+money(amt)+" back to your rail."]);
       else say(["Pass Line taken down: "+money(amt)+" back to your rail. No point was set, so it was not yet a contract bet."]);
       return;
@@ -984,9 +1009,10 @@ function tapSimple(field, infoKey){
   if((field === "atsSmall" || field === "atsTall" || field === "atsAll") && table.shooterRolled){
     setNotice("ATS bets go up before a shooter's first roll. Wait for the dice to pass."); return;
   }
-  const placed = spend(chip, wagerKey, infoKey, (bb)=>{ bb[field] = round2(bb[field] + chip); });
-  if(placed && field === "pass" && table.point !== null){
-    say(["Put bet: that Pass Line money went up with the point ("+table.point+") already on, so there is no come-out roll for it. It wins even money if the "+table.point+" repeats before a 7, and because the point is already set it is a contract bet that cannot be reduced or come down. The odds behind it can, any time."]);
+  const isPut = field === "pass" && table.point !== null;
+  const placed = spend(chip, wagerKey, infoKey, (bb)=>{ bb[field] = round2(bb[field] + chip); if(isPut) bb.passPut = round2(Math.min(bb.pass, (bb.passPut || 0) + chip)); });
+  if(placed && isPut){
+    say(["Put bet: that Pass Line money went up with the point ("+table.point+") already on, so there is no come-out roll for it. It wins even money if the "+table.point+" repeats before a 7. And unlike a true Pass Line bet, a Put can be reduced or taken down any time: you never got the come-out roll, with its 7 and 11 winners, so the house never earned the right to lock your money. The odds behind it can come down any time too."]);
   }
 }
 function tapFire(){
@@ -1130,6 +1156,7 @@ function betSnapshotLines(tbl){
   const out = [];
   const add = (label, amt, status)=>{ if(amt > 0) out.push(label + " " + money(amt) + " (" + (status || "working") + ")"); };
   add("Pass Line", b.pass);
+  if(b.pass > 0 && (b.passPut || 0) > 0) out.push("of which Put bet " + money(b.passPut) + " (can come down any time)");
   add("Don't Pass", b.dontPass);
   add("Pass Odds", b.passOdds);
   add("Don't Odds", b.dontPassOdds);
@@ -1174,6 +1201,8 @@ function finishRoll(d1, d2){
   const summaryLine = parts.length ? "Roll net " + signedMoney(net) + ": " + parts.map((p)=>p.label + " " + signedMoney(p.net)).join(" · ") : "Roll net $0: no bets decided on this roll.";
   bankroll = round2(bankroll + outcome.credited);
   table = outcome.next;
+  if(table.bets.pass <= 0) table.bets.passPut = 0;
+  else if((table.bets.passPut || 0) > table.bets.pass) table.bets.passPut = table.bets.pass;
   stats.totalRolls += 1;
   stats.distribution[String(t)] = (stats.distribution[String(t)] || 0) + 1;
   for(const k in outcome.byBetDelta){
