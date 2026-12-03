@@ -450,6 +450,7 @@ function hopPay(a,b){ return a===b ? 30 : 15; }
 function atsPays(s){ return s.atsVariant==="generous" ? {small:34,tall:34,all:175} : {small:30,tall:30,all:150}; }
 const FIRE_PAY = {4:24,5:249,6:999};
 function maxOddsMultiple(p){ if(p===4||p===10) return 3; if(p===5||p===9) return 4; return 5; }
+function maxLayStake(line, p){ const r = LAY_PAY[p] || [1,1]; return round2(line * maxOddsMultiple(p) * r[1] / r[0]); }
 function round2(n){ return Math.round(n*100)/100; }
 function profit(amt, ratio){ return round2(amt*ratio[0]/ratio[1]); }
 function properPlaceAmount(n, amt){ if(n===6||n===8) return Math.floor(amt/6)*6; return amt; }
@@ -682,6 +683,7 @@ function resolveRoll(prev, d1, d2, settings){
         b.pass = 0; b.passOdds = 0;
       }
       if(b.dontPass > 0){ lost("dontPass", b.dontPass); if(b.dontPassOdds > 0) lost("dontPassOdds", b.dontPassOdds); lines.push("Point "+p+" made: Don't Pass comes down."); b.dontPass = 0; b.dontPassOdds = 0; }
+      if(b.fire > 0 && s.firePoints.length >= 6){ const pay = FIRE_PAY[6]; const pr = round2(b.fire * pay); credit(b.fire + pr); won("fire", pr); lines.push("FIRE BET: won (all 6 points made, paid immediately). Pays "+pay+":1, you collect "+money(b.fire + pr)+"."); b.fire = 0; }
       s.point = null; s.rollsThisCycle = 0;
     } else if(t === 7){
       sevenOut = true; shooterEnded = true;
@@ -727,7 +729,7 @@ const BET_INFO = {
   pass:{name:"Pass Line",payout:"1:1",trueOdds:"251:244 against",edge:1.41,edgeLabel:"1.41%",blurb:"The core bet. Come-out 7 or 11 wins, 2, 3 or 12 loses. Any other number becomes the point: roll it again before a 7 and you win. Before the point is set you can reduce it or take it down; once the point is established it becomes a contract bet and cannot be reduced or removed, though the odds behind it can come down any time. You can also place it after the point is set (dealers call that a put bet): it skips the come-out, rides the established point, and is a contract bet from placement."},
   dontPass:{name:"Don't Pass",payout:"1:1",trueOdds:"976:949 against",edge:1.36,edgeLabel:"1.36%",blurb:"Betting the shooter fails. Come-out 2 or 3 wins, 7 or 11 loses, 12 pushes (the bar). After the point, a 7 wins and the point loses. Cheapest line bet on the table. Don't-side flats can come down any time."},
   passOdds:{name:"Odds behind Pass",payout:"True odds (2:1 / 3:2 / 6:5)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"The only bet in the casino with no house edge. Backs your Pass bet up to 3-4-5x depending on the point. Always the best place for the next dollar."},
-  dontPassOdds:{name:"Odds behind Don't Pass",payout:"True odds (1:2 / 2:3 / 5:6)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"Laying odds on the don't side. You risk more than you win because the 7 is now in your favor, but it still pays true odds with zero house edge."},
+  dontPassOdds:{name:"Odds behind Don't Pass",payout:"True odds (1:2 / 2:3 / 5:6)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"Laying odds on the don't side. You risk more than you win because the 7 is now in your favor, but it still pays true odds with zero house edge. The lay is capped by what it can win: at most 3x your line bet on the 4/10, 4x on the 5/9, and 5x on the 6/8, so a $10 line lays up to $60 on any point."},
   come:{name:"Come",payout:"1:1",trueOdds:"251:244 against",edge:1.41,edgeLabel:"1.41%",blurb:"A Pass bet placed mid-roll. The next roll is its own come-out: 7 or 11 wins, 2, 3 or 12 loses, anything else becomes that bet's personal point. Until it travels to a number you can reduce it or take it down; once it has its own point it is a contract bet and locks, though its odds can come down any time."},
   dontCome:{name:"Don't Come",payout:"1:1",trueOdds:"976:949 against",edge:1.36,edgeLabel:"1.36%",blurb:"A Don't Pass bet placed mid-roll. The next roll sets its point; after that, a 7 wins it and its number loses it. A 12 on its first roll is barred: a push, and the bet stays up."},
   comeOdds:{name:"Odds behind Come",payout:"True odds (2:1 / 3:2 / 6:5)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"Zero-edge odds behind a Come bet once it has a number, up to 3-4-5x. Note: Come odds are off on the come-out roll by default in a real casino."},
@@ -742,7 +744,7 @@ const BET_INFO = {
   atsSmall:{name:"ATS: Small",payout:"34:1",trueOdds:"35.1:1",edge:7.76,edgeLabel:"≈7.7%",blurb:"All of 2, 3, 4, 5 and 6 must roll before any 7. One seven at any point kills it. Placed before a shooter's first roll; it cannot be taken down."},
   atsTall:{name:"ATS: Tall",payout:"34:1",trueOdds:"35.1:1",edge:7.76,edgeLabel:"≈7.7%",blurb:"All of 8, 9, 10, 11 and 12 must roll before any 7. Mirror image of the Small."},
   atsAll:{name:"ATS: Make 'Em All",payout:"175:1",trueOdds:"190.5:1",edge:7.76,edgeLabel:"≈7.7%",blurb:"Every number 2 through 12 (except 7) before a single 7. The headline bet of the modern table: rare, dramatic, and priced like the Small and Tall on the generous paytable."},
-  fire:{name:"Fire Bet",payout:"24:1 (4 points), 249:1 (5), 999:1 (6)",trueOdds:"1,000+:1 for all six",edge:20.78,edgeLabel:"20.78%",blurb:"One shooter must make at least 4 distinct points before sevening out. Three points or fewer pays nothing. It resolves only at the seven-out. Capped at the table limit in settings ($5 or $25)."},
+  fire:{name:"Fire Bet",payout:"24:1 (4 points), 249:1 (5), 999:1 (6)",trueOdds:"1,000+:1 for all six",edge:20.78,edgeLabel:"20.78%",blurb:"One shooter must make at least 4 distinct points before sevening out. Three points or fewer pays nothing. The 4- and 5-point tiers resolve at the seven-out; making all six points pays 999:1 immediately on that roll and the bet comes down. A come-out 7 does not end a Fire Bet in progress. Capped at the table limit in settings ($5 or $25)."},
   hop:{name:"Hop bets",payout:"15:1 (non-pairs), 30:1 (pairs)",trueOdds:"17:1 (non-pairs), 35:1 (pairs)",edge:-1,edgeLabel:"11.11% (non-pairs), 13.89% (pairs)",blurb:"One roll on one exact dice combination: hop the 4-6 and only a 4 and a 6 (in either order) wins, at 15:1. Pairs like 3-3 are a single dice outcome and pay 30:1."},
   repeater:{name:"Repeater",payout:"40:1 to 90:1 by number",trueOdds:"Varies by number",edge:20,edgeLabel:"≈20%",blurb:"A number must roll more times than probability expects before a 7: the 2 needs 2 hits, the 6 needs 6. Hits count only from the moment the bet is placed. The circles under each number fill as hits land. Any 7 takes every Repeater down."}
 };
@@ -1006,8 +1008,9 @@ function tapOdds(kind){
   const line = kind === "passOdds" ? b.pass : b.dontPass;
   if(line <= 0){ setNotice("Odds need a "+(kind === "passOdds" ? "Pass" : "Don't Pass")+" bet to stand behind."); return; }
   const cur = kind === "passOdds" ? b.passOdds : b.dontPassOdds;
-  const cap = line * maxOddsMultiple(table.point);
-  if(cur + chip > cap){ setNotice("Max odds on the "+table.point+" are "+maxOddsMultiple(table.point)+"x your line bet: "+money(cap)+" total."); return; }
+  const isLay = kind === "dontPassOdds";
+  const cap = isLay ? maxLayStake(line, table.point) : line * maxOddsMultiple(table.point);
+  if(cur + chip > cap){ setNotice(isLay ? "Max lay on the "+table.point+" wins "+maxOddsMultiple(table.point)+"x your line bet ("+money(line * maxOddsMultiple(table.point))+"): "+money(cap)+" stake total." : "Max odds on the "+table.point+" are "+maxOddsMultiple(table.point)+"x your line bet: "+money(cap)+" total."); return; }
   spend(chip, kind, kind, (bb)=>{ bb[kind] = round2(bb[kind] + chip); });
 }
 function tapCome(kind){
@@ -1056,8 +1059,8 @@ function tapTraveler(cb, isDont){
     return;
   }
   if(cb.point === null) return;
-  const cap = cb.amount * maxOddsMultiple(cb.point);
-  if(cb.odds + chip > cap){ setNotice("Max odds behind that bet are "+money(cap)+" ("+maxOddsMultiple(cb.point)+"x on the "+cb.point+")."); return; }
+  const cap = isDont ? maxLayStake(cb.amount, cb.point) : cb.amount * maxOddsMultiple(cb.point);
+  if(cb.odds + chip > cap){ setNotice(isDont ? "Max lay behind that bet wins "+maxOddsMultiple(cb.point)+"x its line bet ("+money(cb.amount * maxOddsMultiple(cb.point))+"): "+money(cap)+" stake total." : "Max odds behind that bet are "+money(cap)+" ("+maxOddsMultiple(cb.point)+"x on the "+cb.point+")."); return; }
   spend(chip, "comeOdds", "comeOdds", (bb)=>{ const t = bb[kind].find((c)=>c.id === cb.id); if(t) t.odds = round2(t.odds + chip); });
 }
 function tapBox(n){
@@ -1532,7 +1535,7 @@ function renderMainSpots(){
   setSpotAmt("passOddsSpot", b.passOdds);
   setSpotAmt("dontOddsSpot", b.dontPassOdds);
   $("passOddsSub").textContent = table.point === null ? "needs a point" : "point " + table.point + " · pays " + ODDS_PAY[table.point][0] + ":" + ODDS_PAY[table.point][1] + " · max " + maxOddsMultiple(table.point) + "x";
-  $("dontOddsSub").textContent = table.point === null ? "needs a point" : "point " + table.point + " · lays " + LAY_PAY[table.point][0] + ":" + LAY_PAY[table.point][1] + " · max " + maxOddsMultiple(table.point) + "x";
+  $("dontOddsSub").textContent = table.point === null ? "needs a point" : "point " + table.point + " · lays " + LAY_PAY[table.point][0] + ":" + LAY_PAY[table.point][1] + " · max win " + maxOddsMultiple(table.point) + "x line";
   setSpotAmt("dontPassSpot", b.dontPass);
   setSpotAmt("passSpot", b.pass);
   setSpotAmt("anySevenSpot", b.anySeven);
