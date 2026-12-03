@@ -1,0 +1,1573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Craps Simulator — Play-Money Craps Trainer</title>
+<style>
+:root{
+  --gold:#f2c14e; --gold-dim:#c99b2e; --red:#e5484d; --cream:#fdf6e3;
+  --felt1:#3b1470; --felt2:#240b4a; --felt-line:rgba(242,193,78,.55);
+  --chip-badge:#f7b731;
+}
+[data-theme="dark"]{
+  --bg:#0b1811; --surface:#10231a; --surface2:#16301f; --text:#eef3ec; --dim:#9db8a4;
+  --border:#274435; --bad:#ff8589; --good:#4ade80; --card:#132a1e;
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --bg:#f2ecdd; --surface:#fbf7ec; --surface2:#fffdf6; --text:#1d2a20; --dim:#5c6f60;
+  --border:#d8cfb4; --bad:#b3261e; --good:#177245; --card:#fffdf6;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;min-height:36px}
+.wrap{max-width:640px;margin:0 auto;padding:0 8px}
+/* ---------- header ribbon ---------- */
+header{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border)}
+.ribbon{display:flex;align-items:center;gap:14px;padding:6px 10px;max-width:640px;margin:0 auto}
+.ribbon .lab{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-family:Verdana,sans-serif}
+.ribbon .val{font-size:17px;font-weight:bold;font-variant-numeric:tabular-nums}
+.ribbon .val.gold{color:var(--gold-dim)}
+[data-theme="dark"] .ribbon .val.gold{color:var(--gold)}
+.themebtn{margin-left:auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:17px;flex:none}
+.buyinbtn{border:none;border-radius:999px;background:var(--gold);color:#231600;font-weight:bold;padding:0 14px;font-size:13px}
+/* ---------- dice strip ---------- */
+.dicestrip{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px 12px;margin:8px 0}
+.die{width:52px;height:52px;background:#fffdf5;border-radius:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px;box-shadow:0 2px 6px rgba(0,0,0,.45);flex:none}
+.die.small{width:26px;height:26px;border-radius:6px;padding:3px;box-shadow:none}
+.die .pip{width:78%;height:78%;margin:auto;border-radius:50%;background:transparent}
+.die .pip.on{background:#191919}
+.die.rolling{animation:shake .12s infinite alternate}
+@keyframes shake{from{transform:rotate(-5deg) translateY(0)}to{transform:rotate(5deg) translateY(-3px)}}
+@media (prefers-reduced-motion: reduce){.die.rolling{animation:none}}
+.dicestrip .total{font-size:26px;font-weight:bold}
+.dicestrip .phase{color:var(--dim);font-size:13px;font-family:Verdana,sans-serif}
+/* ---------- felt ---------- */
+.felt{background:linear-gradient(180deg,var(--felt1),var(--felt2));border:2px solid var(--gold-dim);border-radius:18px;padding:8px;color:var(--cream);box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
+.felt button{color:inherit}
+.spot{position:relative;background:rgba(255,255,255,.04);border:1.5px solid var(--felt-line);border-radius:10px;padding:5px 4px 4px;text-align:center;width:100%;font-size:12px;line-height:1.15}
+.spot:active{transform:scale(.98)}
+.spot .nm{font-weight:bold;letter-spacing:.04em}
+.spot .sub{font-size:10px;opacity:.85;font-family:Verdana,sans-serif}
+.spot .amt{position:absolute;top:-8px;right:-4px;background:var(--chip-badge);color:#231600;font-weight:bold;font-size:11px;border-radius:999px;padding:2px 7px;border:2px dashed #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);z-index:3;font-family:Verdana,sans-serif}
+.spot .trav{position:absolute;bottom:-7px;left:2px;display:flex;gap:3px;z-index:3}
+.travchip{background:#fff;color:#111;border-radius:999px;font-size:9px;font-weight:bold;padding:1px 5px;border:1.5px dashed #888;font-family:Verdana,sans-serif}
+.travchip.dont{background:#222;color:#ffd76a;border-color:#ffd76a}
+.boxrow{display:grid;grid-template-columns:1.15fr repeat(6,1fr) .8fr;gap:5px;margin-bottom:5px}
+.boxnum{font-size:19px;font-weight:bold;color:var(--gold)}
+.boxword{font-size:15px;font-weight:bold;font-style:italic;color:var(--gold);letter-spacing:.03em}
+.puck{width:34px;height:34px;border-radius:50%;background:#111;border:3px solid #f5f5f5;color:#fff;font-weight:bold;font-size:10px;display:flex;align-items:center;justify-content:center;margin:auto;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.puck.on{background:#f5f5f5;color:#111;border-color:#111}
+.puckslot{border:2px dashed rgba(255,255,255,.4);border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:52px}
+.comebig{font-size:34px;font-weight:bold;color:#ff5a4e;letter-spacing:.14em;text-align:center;line-height:1}
+.fieldband{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.fieldcirc{width:40px;height:40px;border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold;color:var(--gold);flex:none}
+.fieldmid{text-align:center;flex:1}
+.fieldmid .nums{font-size:11px;letter-spacing:.2em;font-family:Verdana,sans-serif}
+.fieldname{font-size:22px;font-weight:bold;color:var(--gold);letter-spacing:.3em}
+.paynote{font-size:9px;color:var(--gold);font-weight:bold;letter-spacing:.05em;font-family:Verdana,sans-serif}
+.band{font-size:19px;font-style:italic;font-weight:bold;letter-spacing:.06em;text-align:center}
+.band .sub{font-style:normal}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:5px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:5px}
+.row5{margin-bottom:5px}
+/* ---------- collapsible bars ---------- */
+.bar{width:100%;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border:1.5px solid var(--felt-line);border-radius:10px;padding:7px 10px;font-size:12px;text-align:left;margin-bottom:5px}
+.bar .ttl{font-weight:bold;letter-spacing:.12em;font-size:12px}
+.bar .sum{flex:1;opacity:.92;font-family:Verdana,sans-serif;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .chev{font-size:11px;opacity:.8}
+.bonusbar{background:#1d0b38}
+.dots{display:inline-flex;gap:3px;vertical-align:middle}
+.dot{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--gold);display:inline-block}
+.dot.hit{background:var(--gold)}
+/* props panel */
+.propspanel{border:1.5px solid var(--felt-line);border-radius:10px;padding:7px;margin-bottom:5px;background:rgba(0,0,0,.22)}
+.sevenword{font-size:24px;font-style:italic;font-weight:bold;color:#ff5a4e}
+.hwgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.hwcell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.dicepair{display:flex;gap:3px;justify-content:center}
+.hornrow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.horncell{text-align:center}
+.horncell .big{font-size:20px;font-weight:bold;color:var(--gold)}
+.cewrap{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.cecirc{display:inline-flex;gap:2px;justify-content:center}
+.cecirc span{width:26px;height:26px;border:2px solid var(--cream);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;font-size:13px}
+.anycraps{font-size:20px;font-style:italic;font-weight:bold;color:#ff5a4e;text-align:center}
+.hopgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.hopcell{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px}
+.secttl{font-size:11px;letter-spacing:.18em;font-weight:bold;text-align:center;margin:7px 0 5px;color:var(--gold);font-family:Verdana,sans-serif}
+.repgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.repcell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px}
+.repcell .rn{font-size:16px;font-weight:bold;color:var(--gold)}
+.pips{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:64px}
+.pipdot{width:7px;height:7px;border-radius:50%;border:1px solid var(--gold)}
+.pipdot.hit{background:var(--gold)}
+/* ---------- dealer / controls ---------- */
+.dealer{background:var(--surface);border:1px solid var(--gold-dim);border-radius:12px;padding:8px 12px;margin:8px 0;max-height:118px;overflow-y:auto}
+.dealer .who{color:var(--gold-dim);font-weight:bold;font-size:11px;letter-spacing:.14em;font-family:Verdana,sans-serif}
+[data-theme="dark"] .dealer .who{color:var(--gold)}
+.dealer p{margin:2px 0;font-size:14px}
+.dealer p.old{opacity:.55;font-size:13px}
+.controls{position:sticky;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
+.notice{color:var(--bad);text-align:center;font-size:13px;font-weight:bold;margin:0 0 6px;font-family:Verdana,sans-serif}
+.chiprow{display:flex;align-items:center;gap:5px;justify-content:space-between}
+.chips{display:flex;gap:4px}
+.chipbtn{width:40px;height:40px;border-radius:50%;border:3px dashed rgba(255,255,255,.85);font-weight:bold;font-size:12px;color:#fff;flex:none;box-shadow:0 2px 5px rgba(0,0,0,.4);padding:0}
+.chipbtn.sel{outline:3px solid var(--gold);outline-offset:1px}
+.c1{background:#e8e4da;color:#222;border-color:#999}
+.c5{background:#c0272d}.c25{background:#1e7d46}.c100{background:#23272e}.c500{background:#6d28a8}
+.modes{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:999px;overflow:hidden}
+.modes button{border:none;background:transparent;color:var(--text);padding:0 9px;font-size:12px;font-weight:bold;min-height:38px}
+.modes button.sel{background:var(--gold);color:#231600}
+.rollrow{display:flex;gap:8px;margin-top:7px}
+.autobtn{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:0 18px;font-weight:bold}
+.autobtn.on{background:var(--gold);color:#231600}
+.rollbtn{flex:1;background:linear-gradient(180deg,#ffd968,#e9b93c);color:#231600;border:none;border-radius:999px;font-size:19px;font-weight:bold;letter-spacing:.06em;padding:12px;font-family:Georgia,serif;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.rollbtn:disabled{opacity:.6}
+.tabs{display:flex;gap:6px;margin-top:7px}
+.tabs button{flex:1;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:999px;padding:9px 2px;font-size:13px;font-weight:bold}
+.tabs button.sel{background:var(--gold);color:#231600;border-color:var(--gold)}
+/* ---------- other views ---------- */
+.view{padding:10px 2px 26px}
+.view h2{font-size:20px;margin:6px 0 10px}
+.view h3{font-size:16px;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+table.data{width:100%;border-collapse:collapse;font-size:13px;font-family:Verdana,sans-serif}
+table.data th,table.data td{padding:6px 4px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data th{color:var(--dim);font-size:11px;letter-spacing:.05em}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.btn{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:10px;padding:8px 14px;font-weight:bold;font-size:14px}
+.btn.gold{background:var(--gold);color:#231600;border-color:var(--gold)}
+.btn.danger{background:#7a1d20;color:#fff;border-color:#7a1d20}
+select.btn{appearance:auto}
+.drillchoice{display:block;width:100%;text-align:left;margin:6px 0;font-size:16px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
+.setrow .desc{font-size:12px;color:var(--dim);font-family:Verdana,sans-serif}
+.switch{position:relative;width:52px;height:32px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch .tr{position:absolute;inset:0;background:var(--surface2);border:1px solid var(--border);border-radius:999px;pointer-events:none}
+.switch .tr:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--dim);transition:left .15s}
+.switch input:checked + .tr:after{left:23px;background:var(--gold)}
+.distbars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:8px}
+.distbar{flex:1;background:var(--gold-dim);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.distbar span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:9px;color:var(--dim);font-family:Verdana,sans-serif}
+.distlabs{display:flex;gap:3px}
+.distlabs span{flex:1;text-align:center;font-size:10px;color:var(--dim);font-family:Verdana,sans-serif}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modalcard{background:var(--surface);color:var(--text);width:100%;max-width:640px;max-height:82vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:16px}
+.modalcard h3{margin:0 0 6px;font-size:19px}
+.modalcard p{font-size:14px;line-height:1.45}
+.kv{display:flex;gap:14px;flex-wrap:wrap;font-family:Verdana,sans-serif;font-size:12px;color:var(--dim);margin:6px 0}
+.kv b{color:var(--text)}
+.foot{font-size:12px;color:var(--dim);text-align:center;padding:4px 10px 14px;font-family:Verdana,sans-serif}
+[hidden]{display:none !important}
+</style>
+</head>
+<body data-theme="dark">
+<header>
+  <div class="ribbon">
+    <div><div class="lab">Bank</div><div class="val" id="rBank">$500</div></div>
+    <div><div class="lab">On Table</div><div class="val gold" id="rTable">$0</div></div>
+    <div><div class="lab">Last Roll</div><div class="val" id="rLast">—</div></div>
+    <button class="buyinbtn" id="buyInBtn" hidden>Buy in $500</button>
+    <button class="themebtn" id="themeBtn" aria-label="Toggle light or dark theme">☀</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- ================= TABLE VIEW ================= -->
+  <section id="view-table">
+    <div class="dicestrip">
+      <div id="diceBox" style="display:flex;gap:6px"></div>
+      <div class="total" id="diceTotal">7</div>
+      <div class="phase" id="dicePhase">Come-out roll · Shooter 1 · roll 1</div>
+    </div>
+
+    <div class="felt" id="felt">
+      <!-- BONUS bar -->
+      <button class="bar bonusbar" id="bonusBar" aria-expanded="false">
+        <span class="ttl">BONUS</span><span class="sum" id="bonusSum"></span><span class="chev" id="bonusChev">▾</span>
+      </button>
+      <div id="bonusPanel" hidden>
+        <div class="secttl">ATS — ALL / TALL / SMALL</div>
+        <div class="grid3" id="atsRow"></div>
+        <div class="secttl">FIRE BET — DISTINCT POINTS MADE</div>
+        <div class="row5" id="fireRow"></div>
+        <div class="secttl">REPEATER — HITS BEFORE A 7</div>
+        <div class="repgrid" id="repGrid"></div>
+        <div style="height:4px"></div>
+      </div>
+
+      <!-- box row -->
+      <div class="boxrow" id="boxRow"></div>
+
+      <!-- COME -->
+      <div class="row5"><button class="spot" id="comeSpot" style="padding:10px 4px">
+        <div class="comebig">COME</div><div class="sub">pays 1:1 · next roll is its come-out</div>
+      </button></div>
+
+      <!-- FIELD -->
+      <div class="row5"><button class="spot" id="fieldSpot">
+        <div class="fieldband">
+          <div><div class="fieldcirc">2</div><div class="paynote">PAYS DOUBLE</div></div>
+          <div class="fieldmid"><div class="nums">3 · 4 · 9 · 10 · 11</div><div class="fieldname">FIELD</div></div>
+          <div><div class="fieldcirc">12</div><div class="paynote">PAYS TRIPLE</div></div>
+        </div>
+      </button></div>
+
+      <!-- PROPS bar + panel -->
+      <button class="bar" id="propsBar" aria-expanded="false">
+        <span class="ttl">PROPS</span><span class="sum" id="propsSum">Seven · Hardways · Horn · C&amp;E · Any Craps · Hop</span><span class="chev" id="propsChev">▾</span>
+      </button>
+      <div class="propspanel" id="propsPanel" hidden>
+        <div class="grid2">
+          <button class="spot" id="anySevenSpot"><div class="sevenword">Seven</div><div class="sub">any 7 · 4 to 1</div></button>
+          <button class="spot" id="anyCrapsSpot"><div class="anycraps">Any Craps</div><div class="sub">2 · 3 · 12 · 7 to 1</div></button>
+        </div>
+        <div class="secttl">HARD WAYS</div>
+        <div class="hwgrid" id="hardGrid"></div>
+        <div class="secttl">HORN — ONE ROLL · 2 &amp; 12 PAY 30:1 · 3 &amp; 11 PAY 15:1 PER QUARTER</div>
+        <div class="row5"><button class="spot" id="hornSpot">
+          <div class="hornrow">
+            <div class="horncell"><div class="big">2</div><div class="sub">30:1</div></div>
+            <div class="horncell"><div class="big">3</div><div class="sub">15:1</div></div>
+            <div class="horncell"><div class="big">11</div><div class="sub">15:1</div></div>
+            <div class="horncell"><div class="big">12</div><div class="sub">30:1</div></div>
+          </div>
+          <div class="sub" style="margin-top:3px">HORN · one bet, four numbers · net +$27 on 2/12, +$12 on 3/11 per $4</div>
+        </button></div>
+        <div class="cewrap">
+          <button class="spot" id="ceSpot"><div class="cecirc"><span>C</span><span>E</span></div><div class="sub">craps 3:1 · 11 pays 7:1 (net)</div></button>
+          <div class="grid2" style="margin:0" id="propGrid"></div>
+        </div>
+        <button class="bar" id="hopBar" aria-expanded="false" style="margin-top:6px">
+          <span class="ttl">HOP BETS</span><span class="sum" id="hopSum">one roll · pairs 30:1 · others 15:1</span><span class="chev" id="hopChev">▾</span>
+        </button>
+        <div class="hopgrid" id="hopGrid" hidden></div>
+      </div>
+
+      <!-- ATS / FIRE row -->
+      <div class="grid4" id="atsFireRow"></div>
+      <!-- odds row -->
+      <div class="grid2">
+        <button class="spot" id="passOddsSpot"><div class="nm">PASS ODDS</div><div class="sub" id="passOddsSub">needs a point</div></button>
+        <button class="spot" id="dontOddsSpot"><div class="nm">DON'T ODDS</div><div class="sub" id="dontOddsSub">needs a point</div></button>
+      </div>
+      <!-- don't pass / pass line -->
+      <div class="row5"><button class="spot" id="dontPassSpot"><div class="band">DON'T PASS BAR <span class="sub">1:1 · bar 12</span></div></button></div>
+      <div class="row5" style="margin-bottom:0"><button class="spot" id="passSpot" style="border-color:var(--gold)"><div class="band">PASS LINE</div><div class="sub">1:1 even money</div></button></div>
+    </div>
+
+    <div class="dealer" id="dealerBox"><span class="who">DEALER</span><div id="dealerLines"></div></div>
+    <div style="height:180px" aria-hidden="true"></div>
+  </section>
+
+  <!-- ================= DRILLS VIEW ================= -->
+  <section id="view-drills" class="view" hidden>
+    <h2>Payout drills</h2>
+    <p style="font-family:Verdana,sans-serif;font-size:13px;color:var(--dim)">Read the bet, name the payout. Score is kept with your lifetime stats.</p>
+    <div class="card" id="drillCard"></div>
+    <div class="card" style="font-family:Verdana,sans-serif;font-size:13px">
+      Answered: <b id="drillAnswered">0</b> · Correct: <b id="drillCorrect">0</b> · Accuracy: <b id="drillAcc">—</b>
+    </div>
+  </section>
+
+  <!-- ================= ODDS VIEW ================= -->
+  <section id="view-odds" class="view" hidden>
+    <h2>Odds chart</h2>
+    <p style="font-family:Verdana,sans-serif;font-size:13px;color:var(--dim)">Every bet on the table, sorted by house edge. Tap a row for the full story on that bet.</p>
+    <div class="card" style="padding:4px 12px"><table class="data" id="oddsTable"></table></div>
+  </section>
+
+  <!-- ================= STATS VIEW ================= -->
+  <section id="view-stats" class="view" hidden>
+    <h2>Stats &amp; settings</h2>
+    <div class="card"><table class="data" id="lifeTable"></table></div>
+    <h3>Per-bet results</h3>
+    <div class="card" style="padding:4px 12px"><table class="data" id="perBetTable"></table></div>
+    <h3>Dice fairness</h3>
+    <div class="card">
+      <div style="font-family:Verdana,sans-serif;font-size:13px" id="fairText"></div>
+      <div class="distbars" id="distBars"></div><div class="distlabs" id="distLabs"></div>
+      <div style="margin-top:14px"><button class="btn" id="simBtn">Run 1,000-roll dice check</button>
+      <span style="font-family:Verdana,sans-serif;font-size:12px;color:var(--dim)" id="simOut"></span></div>
+    </div>
+    <h3>Table settings</h3>
+    <div class="card" id="settingsCard"></div>
+    <h3>Bankroll</h3>
+    <div class="card">
+      <p style="font-family:Verdana,sans-serif;font-size:13px;margin-top:0">Play money only. Your game is saved in this browser on this device; nobody else sees it.</p>
+      <button class="btn gold" id="buyInBtn2">Buy in $500</button>
+      <button class="btn danger" id="resetBtn">Reset everything</button>
+      <span id="resetConfirm" hidden style="font-family:Verdana,sans-serif;font-size:13px"> Start fresh with $500 and cleared stats?
+        <button class="btn danger" id="resetYes">Yes, reset</button> <button class="btn" id="resetNo">Cancel</button></span>
+    </div>
+  </section>
+
+  <p class="foot">Craps Simulator · a play-money craps trainer. No real money, no accounts — your bankroll and stats live only in this browser.</p>
+</div>
+
+<!-- controls -->
+<div class="controls" id="controlsBar">
+  <div class="wrap" style="padding:0">
+    <p class="notice" id="notice" role="status" hidden></p>
+    <div class="chiprow">
+      <div class="chips" id="chipRack" role="group" aria-label="Chip denominations"></div>
+      <div class="modes" role="group" aria-label="Tap mode">
+        <button data-mode="bet" class="sel">Bet</button><button data-mode="down">Down</button><button data-mode="odds">Odds</button>
+      </div>
+    </div>
+    <div class="rollrow">
+      <button class="autobtn" id="autoBtn">Auto</button>
+      <button class="rollbtn" id="rollBtn">ROLL THE DICE</button>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <button data-view="table" class="sel">Table</button><button data-view="drills">Drills</button><button data-view="odds">Odds chart</button><button data-view="stats">Stats</button>
+    </nav>
+  </div>
+</div>
+
+<!-- bet info modal -->
+<div class="modal" id="infoModal" hidden>
+  <div class="modalcard">
+    <h3 id="infoName"></h3>
+    <div class="kv" id="infoKv"></div>
+    <p id="infoBlurb"></p>
+    <button class="btn gold" id="infoClose" style="width:100%">Back to the table</button>
+  </div>
+</div>
+<script>
+"use strict";
+/* =====================================================================
+   Craps engine — ported from the Craps Simulator Space (Dec 3, 2026
+   build): paytables, roll resolution, drills, fairness checks.
+   ===================================================================== */
+const defaultSettings = { atsVariant:"generous", fireCap:5, coach:true, theme:"dark", propsStayUp:true };
+function emptyStats(){ return { totalRolls:0, totalShooters:1, sevenOuts:0, pointsSet:0, pointsMade:0, longestRoll:0, biggestWin:0, byBet:{}, distribution:{}, drillsAnswered:0, drillsCorrect:0 }; }
+
+/* Dice: crypto.getRandomValues with rejection sampling (discard bytes
+   >= 252, the largest multiple of 6 in a byte) so every face is exactly
+   1/6. No Math.random for dice; no fallback if crypto is missing. */
+const DIE_BYTE_LIMIT = 252;
+function rollDie(){
+  const buf = new Uint8Array(1);
+  const c = globalThis.crypto;
+  if(!c || typeof c.getRandomValues !== "function") throw new Error("Secure random generator unavailable in this browser context.");
+  for(;;){ c.getRandomValues(buf); const v = buf[0]; if(v < DIE_BYTE_LIMIT) return (v % 6) + 1; }
+}
+function rollDice(){ return [rollDie(), rollDie()]; }
+
+const CHI2_COMBOS = [1,2,3,4,5,6,5,4,3,2,1];
+function chiSquareTotals(distribution, totalRolls){
+  if(totalRolls <= 0) return 0;
+  let chi2 = 0;
+  for(let n = 2; n <= 12; n++){
+    const expected = (CHI2_COMBOS[n-2]/36) * totalRolls;
+    if(expected <= 0) continue;
+    const observed = distribution[String(n)] || 0;
+    chi2 += ((observed-expected)*(observed-expected))/expected;
+  }
+  return chi2;
+}
+
+function emptyBets(){ return { pass:0, dontPass:0, passOdds:0, dontPassOdds:0, come:[], dontCome:[], place:{}, field:0, anySeven:0, anyCraps:0, ce:0, horn:0, hard:{}, prop:{}, hop:{}, atsSmall:0, atsTall:0, atsAll:0, fire:0, repeater:{}, repeaterBase:{} }; }
+function freshTable(shooter){ return { point:null, shooter:shooter||1, rollsThisShooter:0, rollsThisCycle:0, bets:emptyBets(), atsHits:[], firePoints:[], repeaterHits:{}, shooterRolled:false }; }
+
+const BOX_NUMBERS = [4,5,6,8,9,10];
+const PLACE_PAY = {4:[9,5],5:[7,5],6:[7,6],8:[7,6],9:[7,5],10:[9,5]};
+const ODDS_PAY  = {4:[2,1],5:[3,2],6:[6,5],8:[6,5],9:[3,2],10:[2,1]};
+const LAY_PAY   = {4:[1,2],5:[2,3],6:[5,6],8:[5,6],9:[2,3],10:[1,2]};
+const PROP_PAY  = {2:30,3:15,11:15,12:30};
+const HARD_PAY  = {4:[7,1],6:[9,1],8:[9,1],10:[7,1]};
+const REPEATER_NEED = {2:2,3:3,4:4,5:5,6:6,8:6,9:5,10:4,11:3,12:2};
+const REPEATER_PAY  = {2:40,3:50,4:65,5:80,6:90,8:90,9:80,10:65,11:50,12:40};
+const REPEATER_NUMBERS = [2,3,4,5,6,8,9,10,11,12];
+const HOP_COMBOS = [[1,1],[1,2],[1,3],[1,4],[1,5],[1,6],[2,2],[2,3],[2,4],[2,5],[2,6],[3,3],[3,4],[3,5],[3,6],[4,4],[4,5],[4,6],[5,5],[5,6],[6,6]];
+function hopKey(a,b){ return Math.min(a,b)+"-"+Math.max(a,b); }
+function hopPay(a,b){ return a===b ? 30 : 15; }
+function atsPays(s){ return s.atsVariant==="generous" ? {small:34,tall:34,all:175} : {small:30,tall:30,all:150}; }
+const FIRE_PAY = {4:24,5:249,6:999};
+function maxOddsMultiple(p){ if(p===4||p===10) return 3; if(p===5||p===9) return 4; return 5; }
+function round2(n){ return Math.round(n*100)/100; }
+function profit(amt, ratio){ return round2(amt*ratio[0]/ratio[1]); }
+function properPlaceAmount(n, amt){ if(n===6||n===8) return Math.floor(amt/6)*6; return amt; }
+function money(n){ const v = round2(n); const s = Number.isInteger(v) ? v.toLocaleString("en-US") : v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); return "$"+s; }
+function signedMoney(n){ if(n>0) return "+"+money(n); if(n<0) return "−"+money(-n); return "$0"; }
+
+function totalOnTable(b){
+  let sum = 0;
+  sum += b.pass + b.dontPass + b.passOdds + b.dontPassOdds;
+  sum += b.field + b.anySeven + b.anyCraps + b.ce + b.horn;
+  sum += b.atsSmall + b.atsTall + b.atsAll + b.fire;
+  for(const cb of b.come.concat(b.dontCome)) sum += cb.amount + cb.odds;
+  for(const k in b.place) sum += b.place[k];
+  for(const k in b.hard) sum += b.hard[k];
+  for(const k in b.prop) sum += b.prop[k];
+  for(const k in b.hop) sum += b.hop[k];
+  for(const k in b.repeater) sum += b.repeater[k];
+  return round2(sum);
+}
+
+function resolveRoll(prev, d1, d2, settings){
+  const s = JSON.parse(JSON.stringify(prev));
+  const b = s.bets;
+  const t = d1 + d2;
+  const hard = d1 === d2;
+  const lines = [];
+  const delta = {};
+  let credited = 0, pointMade = false, pointSet = false, sevenOut = false, shooterEnded = false;
+  const credit = (n)=>{ credited += round2(n); };
+  const won = (key, amt)=>{ const d = (delta[key] = delta[key] || {won:0,lost:0}); d.won = round2(d.won + amt); };
+  const lost = (key, amt)=>{ const d = (delta[key] = delta[key] || {won:0,lost:0}); d.lost = round2(d.lost + amt); };
+  const ats = atsPays(settings);
+  const stayUp = settings.propsStayUp;
+
+  s.rollsThisShooter += 1; s.rollsThisCycle += 1; s.shooterRolled = true;
+  const isComeOut = s.point === null;
+
+  if(b.field > 0){
+    const amt = b.field;
+    if(t === 2){ credit(amt + profit(amt,[2,1])); won("field", profit(amt,[2,1])); lines.push("Field, "+money(amt)+" on the 2: pays 2:1, you collect "+money(amt + profit(amt,[2,1]))+"."); }
+    else if(t === 12){ credit(amt + profit(amt,[3,1])); won("field", profit(amt,[3,1])); lines.push("Field, "+money(amt)+" on the 12: pays 3:1, you collect "+money(amt + profit(amt,[3,1]))+"."); }
+    else if([3,4,9,10,11].includes(t)){ credit(amt*2); won("field", amt); lines.push("Field, "+money(amt)+" on the "+t+": pays even money, you collect "+money(amt*2)+"."); }
+    else { lost("field", amt); lines.push("Field, "+money(amt)+": the "+t+" is not a field number, it comes down."); }
+    b.field = 0;
+  }
+  if(b.anySeven > 0){
+    const amt = b.anySeven;
+    if(t === 7){
+      const p = profit(amt,[4,1]); won("anySeven", p);
+      if(stayUp){ credit(p); lines.push("Any Seven, "+money(amt)+": pays 4:1, you collect "+money(p)+" profit and the bet stays up. Remember, that was a 5:1 shot."); }
+      else { credit(amt + p); lines.push("Any Seven, "+money(amt)+": pays 4:1, you collect "+money(amt + p)+". Remember, that was a 5:1 shot."); b.anySeven = 0; }
+    } else { lost("anySeven", amt); lines.push("Any Seven, "+money(amt)+": the "+t+" is not a 7, it comes down."); b.anySeven = 0; }
+  }
+  if(b.anyCraps > 0){
+    const amt = b.anyCraps;
+    if([2,3,12].includes(t)){
+      const p = profit(amt,[7,1]); won("anyCraps", p);
+      if(stayUp){ credit(p); lines.push("Any Craps, "+money(amt)+": pays 7:1, you collect "+money(p)+" profit and the bet stays up."); }
+      else { credit(amt + p); lines.push("Any Craps, "+money(amt)+": pays 7:1, you collect "+money(amt + p)+"."); b.anyCraps = 0; }
+    } else { lost("anyCraps", amt); lines.push("Any Craps, "+money(amt)+": the "+t+" is not craps, it comes down."); b.anyCraps = 0; }
+  }
+  if(b.ce > 0){
+    const amt = b.ce, half = amt/2;
+    if([2,3,12].includes(t)){
+      const p = round2(profit(half,[7,1]) - half); won("ce", p);
+      if(stayUp){ credit(p); lines.push("C&E, "+money(amt)+": craps "+t+". The Craps half pays 7:1, the Eleven half is lost. Net profit "+money(p)+", and the bet stays up."); }
+      else { credit(amt + p); lines.push("C&E, "+money(amt)+": craps "+t+". The Craps half pays 7:1, the Eleven half is lost. Net collect "+money(amt + p)+"."); b.ce = 0; }
+    } else if(t === 11){
+      const p = round2(profit(half,[15,1]) - half); won("ce", p);
+      if(stayUp){ credit(p); lines.push("C&E, "+money(amt)+": the 11. The Eleven half pays 15:1, the Craps half is lost. Net profit "+money(p)+", and the bet stays up."); }
+      else { credit(amt + p); lines.push("C&E, "+money(amt)+": the 11. The Eleven half pays 15:1, the Craps half is lost. Net collect "+money(amt + p)+"."); b.ce = 0; }
+    } else { lost("ce", amt); lines.push("C&E, "+money(amt)+": the "+t+" is neither craps nor 11, both halves come down."); b.ce = 0; }
+  }
+  if(b.horn > 0){
+    const amt = b.horn, q = amt/4;
+    if(t === 2 || t === 12){
+      const p = round2(q*30 - q*3); won("horn", p);
+      if(stayUp){ credit(p); lines.push("Horn, "+money(amt)+": the "+t+" quarter pays 30:1, the other three quarters lose. Net profit "+money(p)+", and the Horn stays up."); }
+      else { credit(amt + p); lines.push("Horn, "+money(amt)+": the "+t+" quarter pays 30:1, the other three quarters lose. Net collect "+money(amt + p)+"."); b.horn = 0; }
+    } else if(t === 3 || t === 11){
+      const p = round2(q*15 - q*3); won("horn", p);
+      if(stayUp){ credit(p); lines.push("Horn, "+money(amt)+": the "+t+" quarter pays 15:1, the other three quarters lose. Net profit "+money(p)+", and the Horn stays up."); }
+      else { credit(amt + p); lines.push("Horn, "+money(amt)+": the "+t+" quarter pays 15:1, the other three quarters lose. Net collect "+money(amt + p)+"."); b.horn = 0; }
+    } else { lost("horn", amt); lines.push("Horn, "+money(amt)+": the "+t+" is not a horn number, all four quarters come down."); b.horn = 0; }
+  }
+  for(const key of Object.keys(b.prop)){
+    const amt = b.prop[key] || 0; if(amt <= 0) continue;
+    const n = Number(key), pay = PROP_PAY[n] || 0;
+    if(t === n){
+      const p = round2(amt * pay); won("prop", p);
+      if(stayUp){ credit(p); lines.push("Single-number "+n+", "+money(amt)+": pays "+pay+":1, you collect "+money(p)+" profit and the bet stays up."); }
+      else { credit(amt + p); lines.push("Single-number "+n+", "+money(amt)+": pays "+pay+":1, you collect "+money(amt + p)+"."); b.prop[key] = 0; }
+    } else { lost("prop", amt); lines.push("Single-number "+n+", "+money(amt)+": the "+t+" is not "+n+", it comes down."); b.prop[key] = 0; }
+  }
+  {
+    const rolledKey = hopKey(d1, d2);
+    for(const key of Object.keys(b.hop)){
+      const amt = b.hop[key] || 0; if(amt <= 0) continue;
+      const parts = key.split("-").map(Number), ha = parts[0], hb = parts[1];
+      const pay = hopPay(ha, hb);
+      if(key === rolledKey){
+        const p = round2(amt * pay); won("hop", p);
+        if(stayUp){ credit(p); lines.push("Hop "+ha+"-"+hb+", "+money(amt)+": the exact combination rolled. Pays "+pay+":1, you collect "+money(p)+" profit and the bet stays up."); }
+        else { credit(amt + p); lines.push("Hop "+ha+"-"+hb+", "+money(amt)+": the exact combination rolled. Pays "+pay+":1, you collect "+money(amt + p)+"."); b.hop[key] = 0; }
+      } else { lost("hop", amt); lines.push("Hop "+ha+"-"+hb+", "+money(amt)+": the dice came "+d1+"-"+d2+", not the hop. It comes down."); b.hop[key] = 0; }
+    }
+  }
+  if(isComeOut && Object.values(b.hard).some((v)=>v>0)) lines.push("Hardways are off on the come-out roll: no win, no loss, they stay up.");
+  for(const n of (isComeOut ? [] : [4,6,8,10])){
+    const amt = b.hard[String(n)] || 0; if(amt <= 0) continue;
+    const ratio = HARD_PAY[n] || [7,1];
+    if(t === n && hard){
+      const p = profit(amt, ratio); credit(p); won("hardway", p);
+      lines.push("Hard "+n+", "+money(amt)+": rolled the hard way, pays "+ratio[0]+":1, you collect "+money(p)+" and the bet stays up.");
+    } else if(t === n || t === 7){
+      lost("hardway", amt);
+      lines.push("Hard "+n+", "+money(amt)+": "+(t===7 ? "seven out of the way" : "rolled easy")+", it comes down.");
+      b.hard[String(n)] = 0;
+    }
+  }
+  if(t === 7){
+    for(const key of Object.keys(b.repeater)){ const amt = b.repeater[key] || 0; if(amt > 0) lost("repeater", amt); }
+    if(Object.values(b.repeater).some((v)=>v>0)) lines.push("Repeater bets: the 7 wipes every tracker. All repeater bets come down.");
+    b.repeater = {}; b.repeaterBase = {}; s.repeaterHits = {};
+  } else if(REPEATER_NEED[t] !== undefined){
+    const hits = (s.repeaterHits[String(t)] || 0) + 1;
+    s.repeaterHits[String(t)] = hits;
+    const amt = b.repeater[String(t)] || 0;
+    if(amt > 0){
+      const betHits = hits - (b.repeaterBase[String(t)] || 0);
+      const need = REPEATER_NEED[t];
+      if(betHits >= need){
+        const pay = REPEATER_PAY[t], p = round2(amt * pay);
+        credit(amt + p); won("repeater", p);
+        lines.push("Repeater "+t+": hit number "+betHits+" of "+need+" since your bet went up. Pays "+pay+":1, you collect "+money(amt + p)+".");
+        b.repeater[String(t)] = 0; delete b.repeaterBase[String(t)]; s.repeaterHits[String(t)] = 0;
+      } else {
+        lines.push("Repeater "+t+": hit "+betHits+" of "+need+" since your bet went up. The circle fills in.");
+      }
+    }
+  }
+  if(t === 7){
+    const had = b.atsSmall > 0 || b.atsTall > 0 || b.atsAll > 0;
+    if(b.atsSmall > 0) lost("ats", b.atsSmall);
+    if(b.atsTall > 0) lost("ats", b.atsTall);
+    if(b.atsAll > 0) lost("ats", b.atsAll);
+    b.atsSmall = 0; b.atsTall = 0; b.atsAll = 0;
+    if(had) lines.push("ATS: a 7 before completion takes the Small, Tall and All down.");
+    s.atsHits = [];
+  } else if(t >= 2 && t <= 12 && t !== 7){
+    if(!s.atsHits.includes(t)) s.atsHits.push(t);
+    const smallDone = [2,3,4,5,6].every((n)=>s.atsHits.includes(n));
+    const tallDone = [8,9,10,11,12].every((n)=>s.atsHits.includes(n));
+    if(smallDone && b.atsSmall > 0){ const p = round2(b.atsSmall * ats.small); credit(b.atsSmall + p); won("ats", p); lines.push("SMALL is complete: 2 through 6 before a 7. Pays "+ats.small+":1, you collect "+money(b.atsSmall + p)+"."); b.atsSmall = 0; }
+    if(tallDone && b.atsTall > 0){ const p = round2(b.atsTall * ats.tall); credit(b.atsTall + p); won("ats", p); lines.push("TALL is complete: 8 through 12 before a 7. Pays "+ats.tall+":1, you collect "+money(b.atsTall + p)+"."); b.atsTall = 0; }
+    if(smallDone && tallDone && b.atsAll > 0){ const p = round2(b.atsAll * ats.all); credit(b.atsAll + p); won("ats", p); lines.push("MAKE 'EM ALL: every number before a 7. Pays "+ats.all+":1, you collect "+money(b.atsAll + p)+"."); b.atsAll = 0; }
+  }
+  if(isComeOut){
+    if(Object.values(b.place).some((v)=>v>0)) lines.push("Place bets are off on the come-out roll: no win, no loss, they stay up.");
+  } else if(t === 7){
+    for(const key of Object.keys(b.place)){ const amt = b.place[key] || 0; if(amt > 0) lost("place", amt); }
+    if(Object.values(b.place).some((v)=>v>0)) lines.push("Place bets: the 7 takes them all down.");
+    b.place = {};
+  } else {
+    const amt = b.place[String(t)] || 0;
+    const ratio = PLACE_PAY[t];
+    if(amt > 0 && ratio){ const p = profit(amt, ratio); credit(p); won("place", p); lines.push("Place "+t+", "+money(amt)+": pays "+ratio[0]+":"+ratio[1]+", you collect "+money(p)+" and the bet stays up."); }
+  }
+  const resolveTravelers = (list, isDont)=>{
+    const keep = [];
+    for(const cb of list){
+      const key = isDont ? "dontCome" : "come";
+      const oddsKey = "comeOdds";
+      if(cb.point === null){
+        if(!isDont){
+          if(t === 7 || t === 11){ credit(cb.amount * 2); won(key, cb.amount); lines.push("Come bet, "+money(cb.amount)+": "+t+" on its come-out roll wins even money, you collect "+money(cb.amount * 2)+"."); }
+          else if([2,3,12].includes(t)){ lost(key, cb.amount); lines.push("Come bet, "+money(cb.amount)+": craps "+t+" on its come-out roll, it comes down."); }
+          else { cb.point = t; lines.push("Come bet, "+money(cb.amount)+": moves to the "+t+". Roll it again before a 7."); keep.push(cb); }
+        } else {
+          if(t === 2 || t === 3){ credit(cb.amount * 2); won(key, cb.amount); lines.push("Don't Come, "+money(cb.amount)+": "+t+" on its first roll wins even money, you collect "+money(cb.amount * 2)+"."); }
+          else if(t === 12){ lines.push("Don't Come, "+money(cb.amount)+": 12 is barred, that is a push. The bet stays up."); keep.push(cb); }
+          else if(t === 7 || t === 11){ lost(key, cb.amount); lines.push("Don't Come, "+money(cb.amount)+": "+t+" on its first roll, it comes down."); }
+          else { cb.point = t; lines.push("Don't Come, "+money(cb.amount)+": moves behind the "+t+". Now the 7 is your friend."); keep.push(cb); }
+        }
+      } else if(t === cb.point || t === 7){
+        const p = cb.point;
+        const oddsRatio = (isDont ? LAY_PAY[p] : ODDS_PAY[p]) || [1,1];
+        if(!isDont){
+          if(t === p){
+            const op = cb.odds > 0 ? profit(cb.odds, oddsRatio) : 0;
+            credit(cb.amount * 2 + cb.odds + op); won(key, cb.amount); if(cb.odds > 0) won(oddsKey, op);
+            lines.push("Come bet on the "+p+", "+money(cb.amount)+(cb.odds > 0 ? " with "+money(cb.odds)+" odds" : "")+": point made, you collect "+money(cb.amount * 2 + cb.odds + op)+".");
+          } else { lost(key, cb.amount); if(cb.odds > 0) lost(oddsKey, cb.odds); lines.push("Come bet on the "+p+": the 7 takes it"+(cb.odds > 0 ? " and its odds" : "")+" down."); }
+        } else {
+          if(t === 7){
+            const op = cb.odds > 0 ? profit(cb.odds, oddsRatio) : 0;
+            credit(cb.amount * 2 + cb.odds + op); won(key, cb.amount); if(cb.odds > 0) won(oddsKey, op);
+            lines.push("Don't Come on the "+p+", "+money(cb.amount)+(cb.odds > 0 ? " with "+money(cb.odds)+" odds laid" : "")+": the 7 pays it, you collect "+money(cb.amount * 2 + cb.odds + op)+".");
+          } else { lost(key, cb.amount); if(cb.odds > 0) lost(oddsKey, cb.odds); lines.push("Don't Come on the "+p+": the point rolled first, it comes down."); }
+        }
+      } else keep.push(cb);
+    }
+    return keep;
+  };
+  b.come = resolveTravelers(b.come, false);
+  b.dontCome = resolveTravelers(b.dontCome, true);
+
+  if(s.point === null){
+    if(b.pass > 0){
+      if(t === 7 || t === 11){ credit(b.pass * 2); won("pass", b.pass); lines.push("Pass Line, "+money(b.pass)+": "+t+" on the come-out is a natural. You collect "+money(b.pass * 2)+"."); b.pass = 0; }
+      else if([2,3,12].includes(t)){ lost("pass", b.pass); lines.push("Pass Line, "+money(b.pass)+": craps "+t+" on the come-out, it comes down."); b.pass = 0; }
+    }
+    if(b.dontPass > 0){
+      if(t === 2 || t === 3){ credit(b.dontPass * 2); won("dontPass", b.dontPass); lines.push("Don't Pass, "+money(b.dontPass)+": "+t+" on the come-out wins, you collect "+money(b.dontPass * 2)+"."); b.dontPass = 0; }
+      else if(t === 12){ lines.push("Don't Pass, "+money(b.dontPass)+": 12 is barred, that is a push. The bet stays up."); }
+      else if(t === 7 || t === 11){ lost("dontPass", b.dontPass); lines.push("Don't Pass, "+money(b.dontPass)+": "+t+" on the come-out, it comes down."); b.dontPass = 0; }
+    }
+    if([4,5,6,8,9,10].includes(t)){ s.point = t; pointSet = true; lines.push("Point is "+t+". The puck goes ON."); }
+  } else {
+    const p = s.point;
+    if(t === p){
+      pointMade = true;
+      if(!s.firePoints.includes(p)) s.firePoints.push(p);
+      if(b.pass > 0){
+        const ratio = ODDS_PAY[p] || [1,1];
+        const op = b.passOdds > 0 ? profit(b.passOdds, ratio) : 0;
+        credit(b.pass * 2 + b.passOdds + op); won("pass", b.pass); if(b.passOdds > 0) won("passOdds", op);
+        lines.push("Point "+p+" made. Pass Line "+money(b.pass)+(b.passOdds > 0 ? " plus "+money(b.passOdds)+" odds at "+ratio[0]+":"+ratio[1] : "")+": you collect "+money(b.pass * 2 + b.passOdds + op)+".");
+        b.pass = 0; b.passOdds = 0;
+      }
+      if(b.dontPass > 0){ lost("dontPass", b.dontPass); if(b.dontPassOdds > 0) lost("dontPassOdds", b.dontPassOdds); lines.push("Point "+p+" made: Don't Pass comes down."); b.dontPass = 0; b.dontPassOdds = 0; }
+      s.point = null; s.rollsThisCycle = 0;
+    } else if(t === 7){
+      sevenOut = true; shooterEnded = true;
+      if(b.pass > 0){ lost("pass", b.pass); if(b.passOdds > 0) lost("passOdds", b.passOdds); lines.push("Seven out. Pass Line "+money(b.pass)+(b.passOdds > 0 ? " and its odds" : "")+" come down."); b.pass = 0; b.passOdds = 0; }
+      if(b.dontPass > 0){
+        const ratio = LAY_PAY[p] || [1,1];
+        const op = b.dontPassOdds > 0 ? profit(b.dontPassOdds, ratio) : 0;
+        credit(b.dontPass * 2 + b.dontPassOdds + op); won("dontPass", b.dontPass); if(b.dontPassOdds > 0) won("dontPassOdds", op);
+        lines.push("Seven out. Don't Pass "+money(b.dontPass)+(b.dontPassOdds > 0 ? " plus laid odds at "+ratio[0]+":"+ratio[1] : "")+" collects "+money(b.dontPass * 2 + b.dontPassOdds + op)+".");
+        b.dontPass = 0; b.dontPassOdds = 0;
+      }
+      const made = s.firePoints.length;
+      if(b.fire > 0){
+        const pay = FIRE_PAY[made] || 0;
+        if(made >= 4 && pay > 0){ const pr = round2(b.fire * pay); credit(b.fire + pr); won("fire", pr); lines.push("FIRE BET: "+made+" distinct points from one shooter. Pays "+pay+":1, you collect "+money(b.fire + pr)+"."); }
+        else { lost("fire", b.fire); lines.push("Fire Bet: "+made+" distinct point"+(made===1?"":"s")+" made. It takes 4 to pay, so it comes down."); }
+        b.fire = 0;
+      } else if(made > 0){ lines.push("Shooter made "+made+" distinct point"+(made===1?"":"s")+" that turn."); }
+      s.firePoints = [];
+      s.point = null; s.shooter += 1; s.shooterRolled = false; s.rollsThisShooter = 0; s.rollsThisCycle = 0;
+      lines.push("Dice pass to shooter "+s.shooter+".");
+    }
+  }
+
+  if(stayUp && sevenOut){
+    const sweep = (label, amt)=>{ if(amt <= 0) return; credit(amt); lines.push(label+" comes down with the hand: your "+money(amt)+" stake comes back."); };
+    sweep("Any Seven", b.anySeven); b.anySeven = 0;
+    sweep("Any Craps", b.anyCraps); b.anyCraps = 0;
+    sweep("C&E", b.ce); b.ce = 0;
+    sweep("Horn", b.horn); b.horn = 0;
+    for(const key of Object.keys(b.prop)){ sweep("Single-number "+key, b.prop[key] || 0); b.prop[key] = 0; }
+    for(const key of Object.keys(b.hop)){ const pp = key.split("-"); sweep("Hop "+pp[0]+"-"+pp[1], b.hop[key] || 0); b.hop[key] = 0; }
+    for(const key of Object.keys(b.hard)){ sweep("Hard "+key, b.hard[key] || 0); b.hard[key] = 0; }
+  }
+
+  return { next:s, lines:lines, credited:round2(credited), byBetDelta:delta, pointMade:pointMade, pointSet:pointSet, sevenOut:sevenOut, shooterEnded:shooterEnded };
+}
+</script>
+<script>
+"use strict";
+/* ---------------- reference data ---------------- */
+const BET_INFO = {
+  pass:{name:"Pass Line",payout:"1:1",trueOdds:"251:244 against",edge:1.41,edgeLabel:"1.41%",blurb:"The core bet. Come-out 7 or 11 wins, 2, 3 or 12 loses. Any other number becomes the point: roll it again before a 7 and you win. Before the point is set you can reduce it or take it down; once the point is established it becomes a contract bet and cannot be reduced or removed, though the odds behind it can come down any time. You can also place it after the point is set (dealers call that a put bet): it skips the come-out, rides the established point, and is a contract bet from placement."},
+  dontPass:{name:"Don't Pass",payout:"1:1",trueOdds:"976:949 against",edge:1.36,edgeLabel:"1.36%",blurb:"Betting the shooter fails. Come-out 2 or 3 wins, 7 or 11 loses, 12 pushes (the bar). After the point, a 7 wins and the point loses. Cheapest line bet on the table. Don't-side flats can come down any time."},
+  passOdds:{name:"Odds behind Pass",payout:"True odds (2:1 / 3:2 / 6:5)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"The only bet in the casino with no house edge. Backs your Pass bet up to 3-4-5x depending on the point. Always the best place for the next dollar."},
+  dontPassOdds:{name:"Odds behind Don't Pass",payout:"True odds (1:2 / 2:3 / 5:6)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"Laying odds on the don't side. You risk more than you win because the 7 is now in your favor, but it still pays true odds with zero house edge."},
+  come:{name:"Come",payout:"1:1",trueOdds:"251:244 against",edge:1.41,edgeLabel:"1.41%",blurb:"A Pass bet placed mid-roll. The next roll is its own come-out: 7 or 11 wins, 2, 3 or 12 loses, anything else becomes that bet's personal point. Until it travels to a number you can reduce it or take it down; once it has its own point it is a contract bet and locks, though its odds can come down any time."},
+  dontCome:{name:"Don't Come",payout:"1:1",trueOdds:"976:949 against",edge:1.36,edgeLabel:"1.36%",blurb:"A Don't Pass bet placed mid-roll. The next roll sets its point; after that, a 7 wins it and its number loses it. A 12 on its first roll is barred: a push, and the bet stays up."},
+  comeOdds:{name:"Odds behind Come",payout:"True odds (2:1 / 3:2 / 6:5)",trueOdds:"Pays exactly true odds",edge:0,edgeLabel:"0.00%",blurb:"Zero-edge odds behind a Come bet once it has a number, up to 3-4-5x. Note: Come odds are off on the come-out roll by default in a real casino."},
+  place:{name:"Place bet",payout:"9:5 / 7:5 / 7:6 by number",trueOdds:"2:1 / 3:2 / 6:5 by number",edge:-1,edgeLabel:"1.52% (6/8) to 6.67% (4/10)",blurb:"Bet a box number rolls before a 7. Pays short of true odds: the 6 and 8 at 7:6 are respectable (1.52% edge), the 4 and 10 at 9:5 are not (6.67%). You can take it down any time. The 6 and 8 take proper bets in $6 increments so the 7:6 payout lands in whole dollars: hand over $25 and the dealer books $24 and returns $1 to your rail. Place bets are off on the come-out roll."},
+  field:{name:"Field",payout:"1:1, 2 pays 2:1, 12 pays 3:1",trueOdds:"5:4 against",edge:2.78,edgeLabel:"2.78%",blurb:"One roll: 2, 3, 4, 9, 10, 11 or 12 wins; 5, 6, 7 or 8 loses. Looks like it covers most of the felt, but the losing numbers are the most likely ones."},
+  hardway:{name:"Hardways",payout:"7:1 (4/10), 9:1 (6/8)",trueOdds:"8:1 (4/10), 10:1 (6/8)",edge:-1,edgeLabel:"9.09% (6/8), 11.11% (4/10)",blurb:"The number must roll as doubles (hard) before it rolls easy or a 7 appears. A win pays profit only and the bet stays up on its original stake; it comes down when its number rolls easy, when a working 7 appears, or when you take it down. Hardways are off on the come-out roll."},
+  anySeven:{name:"Any Seven",payout:"4:1",trueOdds:"5:1",edge:16.67,edgeLabel:"16.67%",blurb:"One roll, wins only on 7. The most likely single roll and still one of the worst bets in the casino: it pays 4:1 on a 5:1 shot. With 'Props stay up' on (the default), a win pays profit only and the bet stays up until a roll it does not win clears it or you take it down."},
+  anyCraps:{name:"Any Craps",payout:"7:1",trueOdds:"8:1",edge:11.11,edgeLabel:"11.11%",blurb:"One roll, wins on 2, 3 or 12. Often used to hedge a Pass bet on the come-out, at a steep price. With 'Props stay up' on, a win pays profit only and the bet stays up."},
+  ce:{name:"C&E (Craps and Eleven)",payout:"3:1 on craps, 7:1 on 11 (net, whole bet)",trueOdds:"5:1 against",edge:11.11,edgeLabel:"11.11%",blurb:"One roll, split in half: one half rides Any Craps (7:1 on that half), the other half rides the Eleven (15:1 on that half). One half always loses, so the whole bet nets 3:1 when 2, 3 or 12 rolls and 7:1 when 11 rolls."},
+  horn:{name:"Horn",payout:"30:1 on 2/12, 15:1 on 3/11 (per quarter)",trueOdds:"35:1 / 17:1 per number",edge:12.5,edgeLabel:"12.50%",blurb:"Four bets in one: equal quarters on 2, 3, 11 and 12 for one roll. One quarter can win while the other three lose, which is why the headline payout overstates it: a $4 Horn nets +$27 on the 2 or 12 and +$12 on the 3 or 11."},
+  prop:{name:"Single-number props (2, 3, 11, 12)",payout:"30:1 on 2/12, 15:1 on 3/11",trueOdds:"35:1 on 2/12, 17:1 on 3/11",edge:-1,edgeLabel:"13.89% (2/12), 11.11% (3/11)",blurb:"The four single-number spots in the center of a real layout. One roll on one exact total: the 2 and 12 have a single dice combination each and pay 30:1, the 3 and 11 have two combinations and pay 15:1."},
+  atsSmall:{name:"ATS: Small",payout:"34:1",trueOdds:"35.1:1",edge:7.76,edgeLabel:"≈7.7%",blurb:"All of 2, 3, 4, 5 and 6 must roll before any 7. One seven at any point kills it. Placed before a shooter's first roll; it cannot be taken down."},
+  atsTall:{name:"ATS: Tall",payout:"34:1",trueOdds:"35.1:1",edge:7.76,edgeLabel:"≈7.7%",blurb:"All of 8, 9, 10, 11 and 12 must roll before any 7. Mirror image of the Small."},
+  atsAll:{name:"ATS: Make 'Em All",payout:"175:1",trueOdds:"190.5:1",edge:7.76,edgeLabel:"≈7.7%",blurb:"Every number 2 through 12 (except 7) before a single 7. The headline bet of the modern table: rare, dramatic, and priced like the Small and Tall on the generous paytable."},
+  fire:{name:"Fire Bet",payout:"24:1 (4 points), 249:1 (5), 999:1 (6)",trueOdds:"1,000+:1 for all six",edge:20.78,edgeLabel:"20.78%",blurb:"One shooter must make at least 4 distinct points before sevening out. Three points or fewer pays nothing. It resolves only at the seven-out. Capped at the table limit in settings ($5 or $25)."},
+  hop:{name:"Hop bets",payout:"15:1 (non-pairs), 30:1 (pairs)",trueOdds:"17:1 (non-pairs), 35:1 (pairs)",edge:-1,edgeLabel:"11.11% (non-pairs), 13.89% (pairs)",blurb:"One roll on one exact dice combination: hop the 4-6 and only a 4 and a 6 (in either order) wins, at 15:1. Pairs like 3-3 are a single dice outcome and pay 30:1."},
+  repeater:{name:"Repeater",payout:"40:1 to 90:1 by number",trueOdds:"Varies by number",edge:20,edgeLabel:"≈20%",blurb:"A number must roll more times than probability expects before a 7: the 2 needs 2 hits, the 6 needs 6. Hits count only from the moment the bet is placed. The circles under each number fill as hits land. Any 7 takes every Repeater down."}
+};
+const ODDS_CHART = [
+  {key:"passOdds",name:"Odds behind any line bet",payout:"True odds",edge:0,edgeLabel:"0.00%"},
+  {key:"dontPass",name:"Don't Pass / Don't Come",payout:"1:1",edge:1.36,edgeLabel:"1.36%"},
+  {key:"pass",name:"Pass Line / Come",payout:"1:1",edge:1.41,edgeLabel:"1.41%"},
+  {key:"place",name:"Place 6 or 8",payout:"7:6",edge:1.52,edgeLabel:"1.52%"},
+  {key:"field",name:"Field (12 pays 3:1)",payout:"1:1 / 2:1 / 3:1",edge:2.78,edgeLabel:"2.78%"},
+  {key:"place",name:"Place 5 or 9",payout:"7:5",edge:4.0,edgeLabel:"4.00%"},
+  {key:"place",name:"Place 4 or 10",payout:"9:5",edge:6.67,edgeLabel:"6.67%"},
+  {key:"atsSmall",name:"ATS Small / Tall / All (34:1, 175:1)",payout:"34:1 / 175:1",edge:7.76,edgeLabel:"≈7.7%"},
+  {key:"hardway",name:"Hard 6 or 8",payout:"9:1",edge:9.09,edgeLabel:"9.09%"},
+  {key:"hardway",name:"Hard 4 or 10",payout:"7:1",edge:11.11,edgeLabel:"11.11%"},
+  {key:"anyCraps",name:"Any Craps",payout:"7:1",edge:11.11,edgeLabel:"11.11%"},
+  {key:"ce",name:"C&E (Craps & Eleven)",payout:"3:1 craps / 7:1 eleven, net",edge:11.11,edgeLabel:"11.11%"},
+  {key:"prop",name:"Single number 3 or 11",payout:"15:1",edge:11.11,edgeLabel:"11.11%"},
+  {key:"horn",name:"Horn",payout:"30:1 / 15:1 per quarter",edge:12.5,edgeLabel:"12.50%"},
+  {key:"prop",name:"Single number 2 or 12",payout:"30:1",edge:13.89,edgeLabel:"13.89%"},
+  {key:"hop",name:"Hop bets",payout:"15:1 / 30:1",edge:12.5,edgeLabel:"11.11%–13.89%"},
+  {key:"anySeven",name:"Any Seven",payout:"4:1",edge:16.67,edgeLabel:"16.67%"},
+  {key:"repeater",name:"Repeater bets",payout:"40:1 to 90:1",edge:20,edgeLabel:"≈20%"},
+  {key:"fire",name:"Fire Bet",payout:"24:1 to 999:1",edge:20.78,edgeLabel:"20.78%"}
+];
+function edgeColor(e){ if(e<=0) return "#4ade80"; if(e<=2) return "#a3e635"; if(e<=5) return "#facc15"; if(e<=10) return "#fb923c"; return "#f87171"; }
+const BET_LABEL = { pass:"Pass Line", dontPass:"Don't Pass", passOdds:"Pass Odds", dontPassOdds:"Don't Odds", come:"Come", dontCome:"Don't Come", comeOdds:"Come Odds", place:"Place", field:"Field", anySeven:"Any Seven", anyCraps:"Any Craps", ce:"C&E", horn:"Horn", hardway:"Hardways", prop:"Single-number props", hop:"Hop bets", ats:"ATS", fire:"Fire Bet", repeater:"Repeater" };
+
+/* ---------------- drills (choice shuffling only; dice never use this) ---------------- */
+function shuffleArr(a){ const x = a.slice(); for(let i = x.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); const tmp = x[i]; x[i] = x[j]; x[j] = tmp; } return x; }
+function makeDrill(q, answer, expl, wrongs){ return { question:q, answer:answer, explanation:expl, choices: shuffleArr([answer].concat(wrongs.filter((w)=>w!==answer)).slice(0,4)) }; }
+function generateDrill(){
+  const kind = Math.floor(Math.random()*10);
+  if(kind === 0){
+    const n = BOX_NUMBERS[Math.floor(Math.random()*BOX_NUMBERS.length)];
+    const ratio = PLACE_PAY[n], unit = ratio[1];
+    const amt = unit * [2,3,4,5][Math.floor(Math.random()*4)];
+    const p = profit(amt, ratio);
+    return makeDrill("You have "+money(amt)+" on a Place bet on the "+n+". It hits. How much profit do you collect (the bet stays up)?", p,
+      "Place "+n+" pays "+ratio[0]+":"+ratio[1]+". "+money(amt)+" × "+ratio[0]+"/"+ratio[1]+" = "+money(p)+" profit. The original "+money(amt)+" stays on the felt.",
+      [p + unit*2, Math.max(1, p - unit), p + amt]);
+  }
+  if(kind === 1){
+    const n = [4,6,8,10][Math.floor(Math.random()*4)];
+    const ratio = HARD_PAY[n];
+    const amt = 5 * [1,2,3,5][Math.floor(Math.random()*4)];
+    const p = amt * ratio[0];
+    return makeDrill("You have "+money(amt)+" on the Hard "+n+" and it rolls hard. How much profit do you collect (the bet stays up)?", p,
+      "Hard "+n+" pays "+ratio[0]+":1. Profit is "+money(amt)+" × "+ratio[0]+" = "+money(p)+". Your "+money(amt)+" stake is not collected: a winning hardway stays up on the felt.",
+      [p + amt, Math.max(1, p - amt), p + amt*2]);
+  }
+  if(kind === 2){
+    const n = BOX_NUMBERS[Math.floor(Math.random()*BOX_NUMBERS.length)];
+    const ratio = ODDS_PAY[n], unit = ratio[1]*5;
+    const amt = unit * [1,2,3][Math.floor(Math.random()*3)];
+    const p = profit(amt, ratio);
+    return makeDrill("The point is "+n+" and you have "+money(amt)+" in odds behind your Pass bet. The point hits. How much profit do the odds alone pay?", p,
+      "Odds on the "+n+" pay true odds of "+ratio[0]+":"+ratio[1]+". "+money(amt)+" × "+ratio[0]+"/"+ratio[1]+" = "+money(p)+". Odds are the only zero-house-edge bet in the casino.",
+      [amt, p + amt/2, Math.max(1, p - unit)]);
+  }
+  if(kind === 3){
+    const amt = 5 * [1,2,4][Math.floor(Math.random()*3)];
+    return makeDrill("You bet "+money(amt)+" on Any Craps and a 3 rolls. What do you collect in total?", amt*8,
+      "Any Craps pays 7:1 on 2, 3 or 12. Profit "+money(amt)+" × 7 = "+money(amt*7)+", plus your stake back: "+money(amt*8)+". (With 'Props stay up' on at this table you would collect the profit only and the bet would stay up.) True odds are 8:1, which is where the 11.11% edge hides.",
+      [amt*7, amt*9, amt*6]);
+  }
+  if(kind === 4){
+    const amt = 5 * [1,2,3][Math.floor(Math.random()*3)];
+    return makeDrill("You bet "+money(amt)+" on the ATS Small and the shooter rolls 2, 3, 4, 5 and 6 before any 7. What do you collect in total?", amt + amt*34,
+      "Small pays 34:1 on the generous paytable. Profit "+money(amt)+" × 34 = "+money(amt*34)+", plus your stake: "+money(amt + amt*34)+".",
+      [amt*34, amt*31, amt*176]);
+  }
+  if(kind === 5){
+    const n = REPEATER_NUMBERS[Math.floor(Math.random()*REPEATER_NUMBERS.length)];
+    const pay = REPEATER_PAY[n], need = REPEATER_NEED[n];
+    const amt = 5 * [1,2][Math.floor(Math.random()*2)];
+    const total = amt + amt*pay;
+    return makeDrill("Your "+money(amt)+" Repeater bet on the "+n+" gets its "+need+(need===2?"nd":need===3?"rd":"th")+" hit before a 7. What do you collect in total?", total,
+      "The Repeater "+n+" needs "+need+" hits and pays "+pay+":1. Profit "+money(amt)+" × "+pay+" = "+money(amt*pay)+", plus your stake: "+money(total)+".",
+      [amt*pay, total + amt*5, Math.max(1, total - amt*10)]);
+  }
+  if(kind === 6){
+    const amt = 25;
+    return makeDrill("You bet "+money(amt)+" on the Field and a 2 rolls. What do you collect in total?", amt + amt*2,
+      "The Field pays 2:1 on the 2 (and 3:1 on the 12 at this table). Profit "+money(amt)+" × 2 = "+money(amt*2)+", plus your stake: "+money(amt + amt*2)+".",
+      [amt*2, amt*4, amt*5]);
+  }
+  if(kind === 7){
+    const amt = 2 * [1,2,3,5][Math.floor(Math.random()*4)];
+    const onEleven = Math.random() < 0.5;
+    const total = onEleven ? amt*8 : amt*4;
+    return makeDrill(onEleven ? "You bet "+money(amt)+" on C&E and an 11 rolls. What do you collect in total?" : "You bet "+money(amt)+" on C&E and a 3 rolls. What do you collect in total?", total,
+      onEleven ? "C&E splits the bet: half on the Eleven pays 15:1 ("+money(amt/2)+" × 15 = "+money(amt/2*15)+" profit), the Craps half loses "+money(amt/2)+". Net profit "+money(amt*7)+", plus your stake: "+money(total)+"."
+               : "C&E splits the bet: half on Any Craps pays 7:1 ("+money(amt/2)+" × 7 = "+money(amt/2*7)+" profit), the Eleven half loses "+money(amt/2)+". Net profit "+money(amt*3)+", plus your stake: "+money(total)+".",
+      [amt*3, amt*7, amt*5]);
+  }
+  if(kind === 9){
+    const combo = HOP_COMBOS[Math.floor(Math.random()*HOP_COMBOS.length)];
+    const ha = combo[0], hb = combo[1], pay = hopPay(ha, hb);
+    const amt = 5 * [1,2][Math.floor(Math.random()*2)];
+    const total = amt + amt*pay;
+    return makeDrill("You hop the "+ha+"-"+hb+" for "+money(amt)+" and the dice land exactly "+ha+"-"+hb+". What do you collect in total?", total,
+      "Hop "+ha+"-"+hb+" is "+(ha===hb ? "a pair, a single dice outcome, so it pays 30:1" : "a non-pair, covering both orderings, so it pays 15:1")+". Profit "+money(amt)+" × "+pay+" = "+money(amt*pay)+", plus your stake: "+money(total)+".",
+      [amt*pay, amt*(pay===30?16:31), Math.max(1, total - amt*5)]);
+  }
+  const amt = 5, made = [4,5,6][Math.floor(Math.random()*3)], pay = FIRE_PAY[made], total = amt + amt*pay;
+  return makeDrill("You have the maximum "+money(amt)+" Fire Bet and one shooter makes "+made+" distinct points before sevening out. What do you collect in total?", total,
+    made+" distinct points pays "+pay+":1 on the Fire Bet. Profit "+money(amt)+" × "+pay+" = "+money(amt*pay)+", plus your stake: "+money(total)+". Three points or fewer pays nothing at all.",
+    [amt*pay, amt*25, Math.max(1, total - amt*100)]);
+}
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   UI + state. Everything is client-side; the game is saved in this
+   browser's localStorage under one key. No server calls anywhere.
+   ===================================================================== */
+const LS_KEY = "craps-simulator-web-v1";
+const CHIPS = [1,5,25,100,500];
+const CHIP_CLASS = {1:"c1",5:"c5",25:"c25",100:"c100",500:"c500"};
+
+let bankroll = 500;
+let settings = Object.assign({}, defaultSettings);
+let stats = emptyStats();
+let table = freshTable(1);
+let history = [];            // [{d1,d2,total,net}], newest first
+let coachLog = ["Welcome to the table. Pick a chip, tap a spot to bet, then roll."];
+let chip = 25;
+let mode = "bet";            // bet | down | odds
+let dice = [3,4];
+let rolling = false;
+let auto = false;
+let view = "table";
+let nextComeId = 1;
+let propsOpen = false, bonusOpen = false, hopOpen = false;
+const seenInfo = new Set();
+
+function save(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({ bankroll:bankroll, settings:settings, stats:stats, table:table, history:history.slice(0,60), coachLog:coachLog.slice(0,40), dice:dice, nextComeId:nextComeId }));
+  }catch(e){ /* storage full or blocked: the game continues in memory */ }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return;
+    const v = JSON.parse(raw);
+    if(typeof v.bankroll === "number") bankroll = v.bankroll;
+    if(v.settings) settings = Object.assign({}, defaultSettings, v.settings);
+    if(v.stats) stats = Object.assign(emptyStats(), v.stats);
+    if(v.table && v.table.bets) table = Object.assign(freshTable(1), v.table);
+    if(Array.isArray(v.history)) history = v.history;
+    if(Array.isArray(v.coachLog) && v.coachLog.length) coachLog = v.coachLog;
+    if(Array.isArray(v.dice)) dice = v.dice;
+    if(typeof v.nextComeId === "number") nextComeId = v.nextComeId;
+  }catch(e){ /* corrupted save: start fresh */ }
+}
+
+const $ = (id)=>document.getElementById(id);
+function setNotice(msg){
+  const el = $("notice");
+  if(msg){ el.textContent = msg; el.hidden = false; }
+  else { el.textContent = ""; el.hidden = true; }
+}
+function say(lines){
+  if(!lines || !lines.length) return;
+  if(!settings.coach) coachLog = [lines[lines.length-1]].concat(coachLog).slice(0,40);
+  else coachLog = lines.slice().reverse().concat(coachLog).slice(0,40);
+  renderDealer();
+}
+function firstTime(key){
+  const info = BET_INFO[key];
+  if(info && !seenInfo.has(key)){
+    seenInfo.add(key);
+    coachLog = ["New bet: "+info.name+". "+info.blurb].concat(coachLog).slice(0,40);
+    renderDealer();
+  }
+}
+function addWager(key, amt){
+  const cur = stats.byBet[key] || { wagered:0, won:0, lost:0 };
+  stats.byBet[key] = { wagered: round2(Math.max(0, cur.wagered + amt)), won: cur.won, lost: cur.lost };
+}
+function spend(amt, wagerKey, infoKey, apply){
+  if(amt <= 0) return false;
+  if(bankroll < amt){ setNotice("Not enough bankroll for "+money(amt)+". Buy in from the Stats tab or pick a smaller chip."); return false; }
+  const nt = JSON.parse(JSON.stringify(table));
+  apply(nt.bets);
+  table = nt;
+  bankroll = round2(bankroll - amt);
+  addWager(wagerKey, amt);
+  setNotice(null);
+  if(infoKey) firstTime(infoKey);
+  save(); render();
+  return true;
+}
+function refund(amt, wagerKey, apply){
+  if(amt <= 0) return;
+  const nt = JSON.parse(JSON.stringify(table));
+  apply(nt.bets);
+  table = nt;
+  bankroll = round2(bankroll + amt);
+  addWager(wagerKey, -amt);
+  setNotice(null);
+  save(); render();
+}
+
+/* ---------------- placement handlers (mirror the Space) ---------------- */
+function tapSimple(field, infoKey){
+  const b = table.bets;
+  const cur = b[field];
+  const wagerKey = field.indexOf("ats") === 0 ? "ats" : field;
+  if(mode === "odds"){
+    if(field === "pass") return tapOdds("passOdds");
+    if(field === "dontPass") return tapOdds("dontPassOdds");
+    setNotice("Odds mode: tap your Pass, Don't Pass, or a traveled Come bet to put odds behind it.");
+    return;
+  }
+  if(mode === "down"){
+    if(wagerKey === "ats"){ setNotice("ATS bets stay up until they win or a 7 rolls. They can't be taken down."); return; }
+    if(field === "pass"){
+      if(table.point !== null){ setNotice("Pass Line is a contract bet once the point ("+table.point+") is set. It can't be reduced or taken down until it wins or loses. The odds behind it can come down any time."); return; }
+      if(cur <= 0) return;
+      const amt = Math.min(chip, cur);
+      const remaining = round2(cur - amt);
+      refund(amt, wagerKey, (bb)=>{ bb.pass = remaining; });
+      if(remaining > 0) say(["Pass Line reduced by "+money(amt)+" to "+money(remaining)+". No point is set yet, so it can still come down. "+money(amt)+" back to your rail."]);
+      else say(["Pass Line taken down: "+money(amt)+" back to your rail. No point was set, so it was not yet a contract bet."]);
+      return;
+    }
+    refund(cur, wagerKey, (bb)=>{ bb[field] = 0; });
+    return;
+  }
+  if((field === "atsSmall" || field === "atsTall" || field === "atsAll") && table.shooterRolled){
+    setNotice("ATS bets go up before a shooter's first roll. Wait for the dice to pass."); return;
+  }
+  const placed = spend(chip, wagerKey, infoKey, (bb)=>{ bb[field] = round2(bb[field] + chip); });
+  if(placed && field === "pass" && table.point !== null){
+    say(["Put bet: that Pass Line money went up with the point ("+table.point+") already on, so there is no come-out roll for it. It wins even money if the "+table.point+" repeats before a 7, and because the point is already set it is a contract bet that cannot be reduced or come down. The odds behind it can, any time."]);
+  }
+}
+function tapFire(){
+  if(mode === "down"){ setNotice("The Fire Bet rides for the whole shooter. It can't be taken down."); return; }
+  if(mode === "odds"){ setNotice("Odds mode: tap your Pass, Don't Pass, or a traveled Come bet."); return; }
+  if(table.shooterRolled || table.point !== null){ setNotice("The Fire Bet goes up before a new shooter's first roll."); return; }
+  const room = settings.fireCap - table.bets.fire;
+  if(room <= 0){ setNotice("Fire Bet is at the "+money(settings.fireCap)+" table cap (change it in Stats settings)."); return; }
+  const amt = Math.min(chip, room);
+  spend(amt, "fire", "fire", (bb)=>{ bb.fire = round2(bb.fire + amt); });
+}
+function tapOdds(kind){
+  const b = table.bets;
+  if(mode === "down"){
+    refund(kind === "passOdds" ? b.passOdds : b.dontPassOdds, kind, (bb)=>{ bb[kind] = 0; });
+    return;
+  }
+  if(table.point === null){ setNotice("Odds need a point first. They go behind a line bet after the point is set."); return; }
+  const line = kind === "passOdds" ? b.pass : b.dontPass;
+  if(line <= 0){ setNotice("Odds need a "+(kind === "passOdds" ? "Pass" : "Don't Pass")+" bet to stand behind."); return; }
+  const cur = kind === "passOdds" ? b.passOdds : b.dontPassOdds;
+  const cap = line * maxOddsMultiple(table.point);
+  if(cur + chip > cap){ setNotice("Max odds on the "+table.point+" are "+maxOddsMultiple(table.point)+"x your line bet: "+money(cap)+" total."); return; }
+  spend(chip, kind, kind, (bb)=>{ bb[kind] = round2(bb[kind] + chip); });
+}
+function tapCome(kind){
+  const list = table.bets[kind];
+  const pending = list.find((c)=>c.point === null);
+  if(mode === "odds"){ setNotice("Odds go behind a Come bet once it has traveled: tap the chip on its number."); return; }
+  if(mode === "down"){
+    if(kind === "come"){
+      if(pending){
+        const amt = Math.min(chip, pending.amount);
+        const remaining = round2(pending.amount - amt);
+        if(remaining > 0){
+          refund(amt, kind, (bb)=>{ const t = bb.come.find((c)=>c.id === pending.id); if(t) t.amount = remaining; });
+          say(["Come bet reduced by "+money(amt)+" to "+money(remaining)+". It has not traveled yet, so it can still come down. "+money(amt)+" back to your rail."]);
+        } else {
+          refund(pending.amount, kind, (bb)=>{ bb.come = bb.come.filter((c)=>c.id !== pending.id); });
+          say(["Come bet taken down: "+money(pending.amount)+" back to your rail. It had not traveled yet, so it was not yet a contract bet."]);
+        }
+        return;
+      }
+      setNotice(list.length > 0 ? "Come bets are contract bets once they have traveled to a number. Only the odds can come down (tap the chip on the number)." : "No Come bet to take down.");
+      return;
+    }
+    if(!pending){ setNotice(list.length > 0 ? "Established Don't Come bets can come down: tap the chip on the number." : "No pending Don't Come bet to take down."); return; }
+    refund(pending.amount, kind, (bb)=>{ bb.dontCome = bb.dontCome.filter((c)=>c.id !== pending.id); });
+    return;
+  }
+  if(table.point === null){ setNotice("Come bets need the point on. On the come-out, the Pass line is the same bet."); return; }
+  if(pending){
+    spend(chip, kind, kind, (bb)=>{ const t = bb[kind].find((c)=>c.point === null); if(t) t.amount = round2(t.amount + chip); });
+  } else {
+    const id = nextComeId++;
+    spend(chip, kind, kind, (bb)=>{ bb[kind].push({ id:id, amount:chip, odds:0, point:null }); });
+  }
+}
+function tapTraveler(cb, isDont){
+  const kind = isDont ? "dontCome" : "come";
+  if(mode === "down"){
+    if(cb.odds > 0){
+      refund(cb.odds, "comeOdds", (bb)=>{ const t = bb[kind].find((c)=>c.id === cb.id); if(t) t.odds = 0; });
+    } else if(isDont){
+      refund(cb.amount, kind, (bb)=>{ bb[kind] = bb[kind].filter((c)=>c.id !== cb.id); });
+    } else {
+      setNotice("Come bets are contract bets once they have a number. Only the odds can come down.");
+    }
+    return;
+  }
+  if(cb.point === null) return;
+  const cap = cb.amount * maxOddsMultiple(cb.point);
+  if(cb.odds + chip > cap){ setNotice("Max odds behind that bet are "+money(cap)+" ("+maxOddsMultiple(cb.point)+"x on the "+cb.point+")."); return; }
+  spend(chip, "comeOdds", "comeOdds", (bb)=>{ const t = bb[kind].find((c)=>c.id === cb.id); if(t) t.odds = round2(t.odds + chip); });
+}
+function tapBox(n){
+  const cur = table.bets.place[String(n)] || 0;
+  if(mode === "odds"){ setNotice("Odds mode: tap your Pass, Don't Pass, or a traveled Come bet. Place bets have no odds."); return; }
+  if(mode === "down"){ refund(cur, "place", (bb)=>{ bb.place[String(n)] = 0; }); return; }
+  const proper = properPlaceAmount(n, chip);
+  if(proper <= 0){ setNotice("Place "+n+" pays 7:6, so it takes a proper bet in $6 increments. A "+money(chip)+" chip is under the $6 minimum; nothing was placed."); return; }
+  const returned = round2(chip - proper);
+  const placed = spend(proper, "place", "place", (bb)=>{ bb.place[String(n)] = round2((bb.place[String(n)] || 0) + proper); });
+  if(placed && returned > 0) say(["Proper bet: "+money(chip)+" on the "+n+" books as "+money(proper)+". Place "+n+" pays 7:6 in $6 increments, so "+money(returned)+" goes back to your rail."]);
+}
+function tapHard(n){
+  const cur = table.bets.hard[String(n)] || 0;
+  if(mode === "odds"){ setNotice("Odds mode is for line and Come bets."); return; }
+  if(mode === "down"){ refund(cur, "hardway", (bb)=>{ bb.hard[String(n)] = 0; }); return; }
+  spend(chip, "hardway", "hardway", (bb)=>{ bb.hard[String(n)] = round2((bb.hard[String(n)] || 0) + chip); });
+}
+function tapProp(n){
+  const cur = table.bets.prop[String(n)] || 0;
+  if(mode === "odds"){ setNotice("Odds mode is for line and Come bets."); return; }
+  if(mode === "down"){ refund(cur, "prop", (bb)=>{ bb.prop[String(n)] = 0; }); return; }
+  spend(chip, "prop", "prop", (bb)=>{ bb.prop[String(n)] = round2((bb.prop[String(n)] || 0) + chip); });
+}
+function tapHop(a, b){
+  const key = hopKey(a, b);
+  const cur = table.bets.hop[key] || 0;
+  if(mode === "odds"){ setNotice("Odds mode is for line and Come bets."); return; }
+  if(mode === "down"){ refund(cur, "hop", (bb)=>{ bb.hop[key] = 0; }); return; }
+  spend(chip, "hop", "hop", (bb)=>{ bb.hop[key] = round2((bb.hop[key] || 0) + chip); });
+}
+function tapRepeater(n){
+  const cur = table.bets.repeater[String(n)] || 0;
+  if(mode === "odds"){ setNotice("Odds mode is for line and Come bets."); return; }
+  if(mode === "down"){
+    refund(cur, "repeater", (bb)=>{ bb.repeater[String(n)] = 0; delete bb.repeaterBase[String(n)]; });
+    return;
+  }
+  spend(chip, "repeater", "repeater", (bb)=>{
+    if((bb.repeater[String(n)] || 0) <= 0) bb.repeaterBase[String(n)] = table.repeaterHits[String(n)] || 0;
+    bb.repeater[String(n)] = round2((bb.repeater[String(n)] || 0) + chip);
+  });
+}
+function tapDontComeBox(){
+  // The Don't Come Bar corner box: in Bet mode it places a Don't Come;
+  // a pending Don't Come is handled by tapCome("dontCome").
+  tapCome("dontCome");
+}
+
+/* ---------------- rolling ---------------- */
+function finishRoll(d1, d2){
+  const outcome = resolveRoll(table, d1, d2, settings);
+  const t = d1 + d2;
+  const net = round2(Object.values(outcome.byBetDelta).reduce((a, x)=>a + x.won - x.lost, 0));
+  bankroll = round2(bankroll + outcome.credited);
+  table = outcome.next;
+  stats.totalRolls += 1;
+  stats.distribution[String(t)] = (stats.distribution[String(t)] || 0) + 1;
+  for(const k in outcome.byBetDelta){
+    const cur = stats.byBet[k] || { wagered:0, won:0, lost:0 };
+    stats.byBet[k] = { wagered: cur.wagered, won: round2(cur.won + outcome.byBetDelta[k].won), lost: round2(cur.lost + outcome.byBetDelta[k].lost) };
+  }
+  if(outcome.pointSet) stats.pointsSet += 1;
+  if(outcome.pointMade) stats.pointsMade += 1;
+  if(outcome.sevenOut){ stats.sevenOuts += 1; stats.totalShooters += 1; }
+  stats.longestRoll = Math.max(stats.longestRoll, outcome.sevenOut ? lastShooterLen : outcome.next.rollsThisShooter);
+  stats.biggestWin = Math.max(stats.biggestWin, outcome.credited);
+  history = [{ d1:d1, d2:d2, total:t, net:net }].concat(history).slice(0, 60);
+  const head = d1 + " + " + d2 + " = " + t + (d1 === d2 ? " (hard)." : ".");
+  say([head].concat(outcome.lines.length ? outcome.lines : ["No bets ride on it."]));
+  if(outcome.sevenOut){ auto = false; $("autoBtn").classList.remove("on"); }
+  save(); render();
+}
+let lastShooterLen = 0;
+function doRoll(){
+  if(rolling) return;
+  let d1, d2;
+  try{ const r = rollDice(); d1 = r[0]; d2 = r[1]; }
+  catch(e){ setNotice("This browser could not provide a secure random generator, so the dice will not roll."); return; }
+  lastShooterLen = table.rollsThisShooter + 1;
+  rolling = true; renderDice(true);
+  let ticks = 0;
+  const iv = setInterval(()=>{
+    ticks += 1;
+    if(ticks >= 8){
+      clearInterval(iv);
+      dice = [d1, d2]; rolling = false;
+      finishRoll(d1, d2);
+    } else {
+      try{ dice = [rollDie(), rollDie()]; }catch(e){ dice = [1,1]; }
+      renderDice(true);
+    }
+  }, 70);
+}
+setInterval(()=>{
+  if(auto && !rolling && view === "table") doRoll();
+}, 1100);
+
+/* ---------------- rendering ---------------- */
+function dieHTML(v, small){
+  const on = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v] || [];
+  let h = '<div class="die'+(small ? " small" : "")+(rolling && !small ? " rolling" : "")+'">';
+  for(let i = 0; i < 9; i++) h += '<div class="pip'+(on.includes(i) ? " on" : "")+'"></div>';
+  return h + "</div>";
+}
+function renderDice(isRolling){
+  $("diceBox").innerHTML = dieHTML(dice[0]) + dieHTML(dice[1]);
+  $("diceTotal").textContent = dice[0] + dice[1];
+  const phase = table.point === null ? "Come-out roll" : "Point is " + table.point;
+  $("dicePhase").textContent = phase + " · Shooter " + table.shooter + " · roll " + (table.rollsThisShooter + 1);
+}
+function amtBadge(amt){ return amt > 0 ? '<span class="amt">'+money(amt)+"</span>" : ""; }
+function spotHTML(id, inner, amt){
+  return '<button class="spot" data-spot="'+id+'">'+amtBadge(amt)+inner+"</button>";
+}
+function render(){
+  document.body.setAttribute("data-theme", settings.theme);
+  $("themeBtn").textContent = settings.theme === "dark" ? "☀" : "☾";
+  $("rBank").textContent = money(bankroll);
+  $("rTable").textContent = money(totalOnTable(table.bets));
+  const last = history[0];
+  const rl = $("rLast");
+  if(last){ rl.textContent = signedMoney(last.net); rl.style.color = last.net > 0 ? "var(--good)" : last.net < 0 ? "var(--bad)" : ""; }
+  else { rl.textContent = "—"; rl.style.color = ""; }
+  $("buyInBtn").hidden = bankroll >= 100;
+  renderDice(false);
+  renderBonus();
+  renderBoxes();
+  renderMainSpots();
+  renderProps();
+  renderDealer();
+  if(view === "stats") renderStats();
+  if(view === "drills") renderDrillScore();
+}
+function renderDealer(){
+  const box = $("dealerLines");
+  box.innerHTML = coachLog.slice(0, 12).map((l, i)=>'<p class="'+(i > 0 ? "old" : "")+'"></p>').join("");
+  const ps = box.querySelectorAll("p");
+  coachLog.slice(0, 12).forEach((l, i)=>{ ps[i].textContent = l; });
+}
+function atsDots(nums){
+  return '<span class="dots">' + nums.map((n)=>'<span class="dot'+(table.atsHits.includes(n) ? " hit" : "")+'"></span>').join("") + "</span>";
+}
+function renderBonus(){
+  const b = table.bets;
+  const ats = atsPays(settings);
+  const bonusMoney = round2(b.atsSmall + b.atsTall + b.atsAll + b.fire + Object.values(b.repeater).reduce((a, x)=>a + x, 0));
+  const repStatus = REPEATER_NUMBERS.filter((n)=>(b.repeater[String(n)] || 0) > 0)
+    .map((n)=>{ const hits = (table.repeaterHits[String(n)] || 0) - (b.repeaterBase[String(n)] || 0); return n + ": " + hits + "/" + REPEATER_NEED[n]; });
+  $("bonusSum").innerHTML = "";
+  $("bonusSum").textContent = "Fire " + table.firePoints.length + "/6 · Rep: " + (repStatus.length ? repStatus.join(" · ") : "no hits yet") + (bonusMoney > 0 ? " · " + money(bonusMoney) + " up" : "");
+  $("bonusBar").setAttribute("aria-expanded", String(bonusOpen));
+  $("bonusChev").textContent = bonusOpen ? "▴" : "▾";
+  $("bonusPanel").hidden = !bonusOpen;
+  // ATS dots row inside panel header area: rebuild ATS row (shared with felt row builder below)
+  buildAtsRow($("atsRow"), ats, true);
+  $("fireRow").innerHTML = "";
+  const fb = document.createElement("button");
+  fb.className = "spot"; fb.style.width = "100%";
+  fb.innerHTML = amtBadge(b.fire) + '<span class="nm">FIRE BET</span> <span class="sub">24:1 · 249:1 · 999:1 for 4 / 5 / 6 distinct points · made: ' +
+    [4,5,6,8,9,10].map((n)=> (table.firePoints.includes(n) ? "●" : "○") + n).join(" ") + "</span>";
+  fb.addEventListener("click", tapFire);
+  $("fireRow").appendChild(fb);
+  const rg = $("repGrid"); rg.innerHTML = "";
+  for(const n of REPEATER_NUMBERS){
+    const amt = b.repeater[String(n)] || 0;
+    const need = REPEATER_NEED[n];
+    const hits = Math.max(0, (table.repeaterHits[String(n)] || 0) - (amt > 0 ? (b.repeaterBase[String(n)] || 0) : 0));
+    let pips = "";
+    for(let i = 0; i < need; i++) pips += '<span class="pipdot'+(i < hits ? " hit" : "")+'"></span>';
+    const cell = document.createElement("button");
+    cell.className = "spot repcell";
+    cell.innerHTML = amtBadge(amt) + '<span class="rn">'+n+'</span><span class="pips">'+pips+'</span><span class="sub">needs '+need+" · "+REPEATER_PAY[n]+":1</span>";
+    cell.addEventListener("click", (function(nn){ return ()=>tapRepeater(nn); })(n));
+    rg.appendChild(cell);
+  }
+}
+function buildAtsRow(container, ats, withDots){
+  const b = table.bets;
+  container.innerHTML = "";
+  const defs = [
+    { label:"ATS SMALL", sub: ats.small + ":1 · 2–6", amt: b.atsSmall, field:"atsSmall", key:"atsSmall", dots:[2,3,4,5,6] },
+    { label:"ATS TALL", sub: ats.tall + ":1 · 8–12", amt: b.atsTall, field:"atsTall", key:"atsTall", dots:[8,9,10,11,12] },
+    { label:"MAKE 'EM ALL", sub: ats.all + ":1", amt: b.atsAll, field:"atsAll", key:"atsAll", dots:null }
+  ];
+  for(const d of defs){
+    const btn = document.createElement("button");
+    btn.className = "spot";
+    btn.innerHTML = amtBadge(d.amt) + '<div class="nm">'+d.label+'</div><div class="sub">'+d.sub+"</div>" + (withDots && d.dots ? '<div style="margin-top:3px">'+atsDots(d.dots)+"</div>" : "");
+    btn.addEventListener("click", (function(f, k){ return ()=>tapSimple(f, k); })(d.field, d.key));
+    container.appendChild(btn);
+  }
+}
+function travelersOn(n){
+  let h = "";
+  for(const cb of table.bets.come) if(cb.point === n) h += '<span class="travchip">C '+money(cb.amount)+(cb.odds > 0 ? "+" + money(cb.odds) : "")+"</span>";
+  for(const cb of table.bets.dontCome) if(cb.point === n) h += '<span class="travchip dont">DC '+money(cb.amount)+(cb.odds > 0 ? "+" + money(cb.odds) : "")+"</span>";
+  return h ? '<span class="trav">'+h+"</span>" : "";
+}
+function renderBoxes(){
+  const b = table.bets;
+  const row = $("boxRow");
+  let h = "";
+  // Don't Come Bar corner box
+  const pendingDC = b.dontCome.find((c)=>c.point === null);
+  h += '<button class="spot" id="dcBarSpot"><span class="nm" style="font-size:11px">DON\'T<br>COME<br>BAR</span>' + (pendingDC ? amtBadge(pendingDC.amount) : "") + '<div style="display:flex;gap:2px;justify-content:center;margin-top:2px">'+dieHTML(1, true)+dieHTML(1, true)+"</div></button>";
+  for(const n of BOX_NUMBERS){
+    const place = b.place[String(n)] || 0;
+    const ratio = PLACE_PAY[n];
+    const label = n === 6 ? '<span class="boxword">SIX</span>' : n === 9 ? '<span class="boxword">NINE</span>' : '<span class="boxnum">'+n+"</span>";
+    let inner = label + '<div class="sub">place '+ratio[0]+":"+ratio[1]+(n === 6 || n === 8 ? " · $6 units" : "")+"</div>" + travelersOn(n);
+    if(table.point === n) inner += '<div class="puck on" style="position:absolute;top:-14px;left:-6px;width:36px;height:36px;font-size:10px">ON</div>';
+    h += '<button class="spot" data-box="'+n+'">'+amtBadge(place)+inner+"</button>";
+  }
+  if(table.point === null) h += '<div class="puckslot"><div class="puck">OFF</div></div>';
+  else h += '<div class="puckslot" style="border-style:solid;border-color:rgba(255,255,255,.15)"><span class="sub" style="color:var(--cream);opacity:.6;font-family:Verdana,sans-serif;font-size:9px">PUCK<br>ON '+table.point+"</span></div>";
+  row.innerHTML = h;
+  row.querySelector("#dcBarSpot").addEventListener("click", tapDontComeBox);
+  row.querySelectorAll("[data-box]").forEach((el)=>{
+    el.addEventListener("click", ()=>{
+      const n = Number(el.getAttribute("data-box"));
+      // Tapping a traveled Come/Don't Come chip area: if travelers sit on
+      // this number and mode is odds/down, route to the first traveler.
+      const trav = table.bets.come.find((c)=>c.point === n);
+      const travD = table.bets.dontCome.find((c)=>c.point === n);
+      if((mode === "odds" || mode === "down") && (trav || travD)){
+        if(trav && travD){ /* prefer the one with odds to remove, else come */ }
+        if(mode === "odds"){ if(trav) return tapTraveler(trav, false); if(travD) return tapTraveler(travD, true); }
+        else { if(travD && !trav) return tapTraveler(travD, true); if(trav) return tapTraveler(trav, false); if(travD) return tapTraveler(travD, true); }
+      }
+      tapBox(n);
+    });
+  });
+}
+function setSpotAmt(id, amt){
+  const el = $(id);
+  const old = el.querySelector(".amt");
+  if(old) old.remove();
+  if(amt > 0){ const s = document.createElement("span"); s.className = "amt"; s.textContent = money(amt); el.appendChild(s); }
+}
+function renderMainSpots(){
+  const b = table.bets;
+  const ats = atsPays(settings);
+  // COME spot: pending come badge
+  const pendingC = b.come.find((c)=>c.point === null);
+  setSpotAmt("comeSpot", pendingC ? pendingC.amount : 0);
+  setSpotAmt("fieldSpot", b.field);
+  // ATS/FIRE row on the felt
+  const row = $("atsFireRow");
+  row.innerHTML = "";
+  const defs = [
+    { label:"ATS SMALL", sub: ats.small + ":1 · 2–6", amt: b.atsSmall, fn: ()=>tapSimple("atsSmall","atsSmall") },
+    { label:"ATS TALL", sub: ats.tall + ":1 · 8–12", amt: b.atsTall, fn: ()=>tapSimple("atsTall","atsTall") },
+    { label:"MAKE 'EM ALL", sub: ats.all + ":1", amt: b.atsAll, fn: ()=>tapSimple("atsAll","atsAll") },
+    { label:"FIRE BET", sub: "24:1–999:1", amt: b.fire, fn: tapFire }
+  ];
+  for(const d of defs){
+    const btn = document.createElement("button");
+    btn.className = "spot";
+    btn.innerHTML = amtBadge(d.amt) + '<div class="nm" style="font-size:11px">'+d.label+'</div><div class="sub">'+d.sub+"</div>";
+    btn.addEventListener("click", d.fn);
+    row.appendChild(btn);
+  }
+  setSpotAmt("passOddsSpot", b.passOdds);
+  setSpotAmt("dontOddsSpot", b.dontPassOdds);
+  $("passOddsSub").textContent = table.point === null ? "needs a point" : "point " + table.point + " · pays " + ODDS_PAY[table.point][0] + ":" + ODDS_PAY[table.point][1] + " · max " + maxOddsMultiple(table.point) + "x";
+  $("dontOddsSub").textContent = table.point === null ? "needs a point" : "point " + table.point + " · lays " + LAY_PAY[table.point][0] + ":" + LAY_PAY[table.point][1] + " · max " + maxOddsMultiple(table.point) + "x";
+  setSpotAmt("dontPassSpot", b.dontPass);
+  setSpotAmt("passSpot", b.pass);
+  setSpotAmt("anySevenSpot", b.anySeven);
+  setSpotAmt("anyCrapsSpot", b.anyCraps);
+  setSpotAmt("hornSpot", b.horn);
+  setSpotAmt("ceSpot", b.ce);
+}
+function propMoney(){
+  const b = table.bets;
+  let sum = b.anySeven + b.anyCraps + b.ce + b.horn;
+  for(const k in b.hard) sum += b.hard[k];
+  for(const k in b.prop) sum += b.prop[k];
+  for(const k in b.hop) sum += b.hop[k];
+  return round2(sum);
+}
+function renderProps(){
+  const b = table.bets;
+  const live = [];
+  if(b.anySeven > 0) live.push("Seven " + money(b.anySeven));
+  for(const n of [4,6,8,10]) if((b.hard[String(n)] || 0) > 0) live.push("Hard " + n + " " + money(b.hard[String(n)]));
+  if(b.horn > 0) live.push("Horn " + money(b.horn));
+  if(b.ce > 0) live.push("C&E " + money(b.ce));
+  if(b.anyCraps > 0) live.push("Any Craps " + money(b.anyCraps));
+  for(const n of [2,3,11,12]) if((b.prop[String(n)] || 0) > 0) live.push(n + " " + money(b.prop[String(n)]));
+  const hopLive = Object.keys(b.hop).filter((k)=>(b.hop[k] || 0) > 0);
+  for(const k of hopLive) live.push("Hop " + k + " " + money(b.hop[k]));
+  const pm = propMoney();
+  $("propsSum").textContent = live.length ? live.join(" · ") + " · " + money(pm) + " on table" : "Seven · Hardways · Horn · C&E · Any Craps · Hop";
+  $("propsBar").setAttribute("aria-expanded", String(propsOpen));
+  $("propsChev").textContent = propsOpen ? "▴" : "▾";
+  $("propsPanel").hidden = !propsOpen;
+  $("hopSum").textContent = hopLive.length ? hopLive.map((k)=>k + " " + money(b.hop[k])).join(" · ") : "one roll · pairs 30:1 · others 15:1";
+  $("hopBar").setAttribute("aria-expanded", String(hopOpen));
+  $("hopChev").textContent = hopOpen ? "▴" : "▾";
+  $("hopGrid").hidden = !hopOpen;
+  // hardways grid
+  const hg = $("hardGrid"); hg.innerHTML = "";
+  for(const n of [6,8,4,10]){
+    const amt = b.hard[String(n)] || 0;
+    const half = n / 2;
+    const cell = document.createElement("button");
+    cell.className = "spot hwcell";
+    cell.innerHTML = amtBadge(amt) + '<span class="dicepair">'+dieHTML(half, true)+dieHTML(half, true)+'</span><span class="nm">HARD '+n+'</span><span class="sub">'+HARD_PAY[n][0]+" to 1</span>";
+    cell.addEventListener("click", (function(nn){ return ()=>tapHard(nn); })(n));
+    hg.appendChild(cell);
+  }
+  // single-number props
+  const pg = $("propGrid"); pg.innerHTML = "";
+  for(const n of [2,3,11,12]){
+    const amt = b.prop[String(n)] || 0;
+    const cell = document.createElement("button");
+    cell.className = "spot";
+    cell.innerHTML = amtBadge(amt) + '<div class="boxnum">'+n+'</div><div class="sub">'+PROP_PAY[n]+" to 1</div>";
+    cell.addEventListener("click", (function(nn){ return ()=>tapProp(nn); })(n));
+    pg.appendChild(cell);
+  }
+  // hop grid
+  const hop = $("hopGrid"); hop.innerHTML = "";
+  for(const combo of HOP_COMBOS){
+    const a = combo[0], c = combo[1], key = hopKey(a, c);
+    const amt = b.hop[key] || 0;
+    const cell = document.createElement("button");
+    cell.className = "spot hopcell";
+    cell.innerHTML = amtBadge(amt) + '<span class="dicepair">'+dieHTML(a, true)+dieHTML(c, true)+'</span><span class="sub">'+a+"-"+c+" · "+hopPay(a, c)+":1</span>";
+    cell.addEventListener("click", (function(x, y){ return ()=>tapHop(x, y); })(a, c));
+    hop.appendChild(cell);
+  }
+}
+</script>
+<script>
+"use strict";
+/* ---------------- drills view ---------------- */
+let currentDrill = null, drillAnswered = false;
+function renderDrillScore(){
+  $("drillAnswered").textContent = stats.drillsAnswered;
+  $("drillCorrect").textContent = stats.drillsCorrect;
+  $("drillAcc").textContent = stats.drillsAnswered > 0 ? Math.round(stats.drillsCorrect / stats.drillsAnswered * 100) + "%" : "—";
+}
+function newDrill(){
+  currentDrill = generateDrill();
+  drillAnswered = false;
+  const card = $("drillCard");
+  let h = '<p style="font-size:16px;margin:0 0 8px"></p><div id="drillChoices"></div><div id="drillResult" style="font-family:Verdana,sans-serif;font-size:13px;margin-top:8px"></div>';
+  card.innerHTML = h;
+  card.querySelector("p").textContent = currentDrill.question;
+  const box = card.querySelector("#drillChoices");
+  for(const c of currentDrill.choices){
+    const btn = document.createElement("button");
+    btn.className = "btn drillchoice";
+    btn.textContent = money(c);
+    btn.addEventListener("click", ()=>{
+      if(drillAnswered) return;
+      drillAnswered = true;
+      const correct = c === currentDrill.answer;
+      stats.drillsAnswered += 1;
+      if(correct) stats.drillsCorrect += 1;
+      save(); renderDrillScore();
+      const res = card.querySelector("#drillResult");
+      res.innerHTML = "";
+      const head = document.createElement("p");
+      head.style.fontWeight = "bold";
+      head.style.color = correct ? "var(--good)" : "var(--bad)";
+      head.textContent = correct ? "Correct." : "Not quite — the answer is " + money(currentDrill.answer) + ".";
+      const expl = document.createElement("p");
+      expl.textContent = currentDrill.explanation;
+      const next = document.createElement("button");
+      next.className = "btn gold"; next.textContent = "Next drill";
+      next.addEventListener("click", newDrill);
+      res.appendChild(head); res.appendChild(expl); res.appendChild(next);
+      box.querySelectorAll("button").forEach((x)=>{ x.disabled = true; });
+    });
+    box.appendChild(btn);
+  }
+}
+
+/* ---------------- odds view ---------------- */
+function renderOdds(){
+  const tbl = $("oddsTable");
+  let h = "<tr><th>Bet</th><th>Pays</th><th>House edge</th></tr>";
+  for(const row of ODDS_CHART){
+    h += '<tr data-oddkey="'+row.key+'" style="cursor:pointer"><td>'+row.name+'</td><td>'+row.payout+'</td><td style="color:'+edgeColor(row.edge)+';font-weight:bold">'+row.edgeLabel+"</td></tr>";
+  }
+  tbl.innerHTML = h;
+  tbl.querySelectorAll("[data-oddkey]").forEach((el)=>{
+    el.addEventListener("click", ()=>openInfo(el.getAttribute("data-oddkey")));
+  });
+}
+function openInfo(key){
+  const info = BET_INFO[key];
+  if(!info) return;
+  $("infoName").textContent = info.name;
+  $("infoKv").innerHTML = "<span>Pays <b></b></span><span>True odds <b></b></span><span>House edge <b></b></span>";
+  const bs = $("infoKv").querySelectorAll("b");
+  bs[0].textContent = info.payout; bs[1].textContent = info.trueOdds; bs[2].textContent = info.edgeLabel;
+  $("infoBlurb").textContent = info.blurb;
+  $("infoModal").hidden = false;
+}
+
+/* ---------------- stats view ---------------- */
+function renderStats(){
+  const lt = $("lifeTable");
+  const rows = [
+    ["Bankroll", money(bankroll)],
+    ["On table right now", money(totalOnTable(table.bets))],
+    ["Total rolls", stats.totalRolls],
+    ["Shooters", stats.totalShooters],
+    ["Points set", stats.pointsSet],
+    ["Points made", stats.pointsMade],
+    ["Seven-outs", stats.sevenOuts],
+    ["Longest shooter (rolls)", stats.longestRoll],
+    ["Biggest single-roll collect", money(stats.biggestWin)],
+    ["Drills answered", stats.drillsAnswered],
+    ["Drills correct", stats.drillsCorrect + (stats.drillsAnswered ? " (" + Math.round(stats.drillsCorrect / stats.drillsAnswered * 100) + "%)" : "")]
+  ];
+  lt.innerHTML = rows.map((r)=>"<tr><td>"+r[0]+'</td><td style="font-weight:bold">'+r[1]+"</td></tr>").join("");
+  const pb = $("perBetTable");
+  const keys = Object.keys(stats.byBet).filter((k)=>(stats.byBet[k].wagered || 0) > 0 || (stats.byBet[k].won || 0) > 0 || (stats.byBet[k].lost || 0) > 0);
+  if(!keys.length) pb.innerHTML = '<tr><td style="text-align:left">No bets yet. Place one on the table and roll.</td></tr>';
+  else {
+    let h = "<tr><th>Bet</th><th>Wagered</th><th>Won</th><th>Lost</th><th>Net</th></tr>";
+    let tw = 0, two = 0, tlo = 0;
+    for(const k of keys){
+      const s = stats.byBet[k];
+      const net = round2(s.won - s.lost);
+      tw += s.wagered; two += s.won; tlo += s.lost;
+      h += "<tr><td>"+(BET_LABEL[k] || k)+"</td><td>"+money(s.wagered)+"</td><td>"+money(s.won)+"</td><td>"+money(s.lost)+'</td><td class="'+(net > 0 ? "pos" : net < 0 ? "neg" : "")+'" style="font-weight:bold">'+signedMoney(net)+"</td></tr>";
+    }
+    const tnet = round2(two - tlo);
+    h += '<tr><td style="font-weight:bold">Total</td><td style="font-weight:bold">'+money(round2(tw))+"</td><td style='font-weight:bold'>"+money(round2(two))+"</td><td style='font-weight:bold'>"+money(round2(tlo))+"</td><td class='"+(tnet > 0 ? "pos" : tnet < 0 ? "neg" : "")+"' style='font-weight:bold'>"+signedMoney(tnet)+"</td></tr>";
+    pb.innerHTML = h;
+  }
+  // fairness
+  const ft = $("fairText");
+  if(stats.totalRolls < 180){
+    ft.textContent = "Chi-square needs about 180 rolls before the rarest totals (2 and 12) are expected at least 5 times. You have " + stats.totalRolls + " lifetime rolls — keep rolling.";
+  } else {
+    const chi2 = chiSquareTotals(stats.distribution, stats.totalRolls);
+    const verdict = chi2 < 18.307 ? "consistent with fair dice (below the p = 0.05 threshold of 18.31)" : chi2 < 23.209 ? "mildly unusual (between p = 0.05 and p = 0.01) — worth watching, not proof of bias" : "statistically suspicious (above the p = 0.01 threshold of 23.21)";
+    ft.textContent = "Over " + stats.totalRolls + " lifetime rolls: chi-square = " + chi2.toFixed(2) + " on 10 degrees of freedom — " + verdict + ". Dice are drawn with crypto.getRandomValues and rejection sampling, one independent draw per die.";
+  }
+  const bars = $("distBars"), labs = $("distLabs");
+  let maxC = 1;
+  for(let n = 2; n <= 12; n++) maxC = Math.max(maxC, stats.distribution[String(n)] || 0);
+  let bh = "", lh = "";
+  for(let n = 2; n <= 12; n++){
+    const c = stats.distribution[String(n)] || 0;
+    bh += '<div class="distbar" style="height:' + Math.max(3, Math.round(c / maxC * 70)) + 'px"><span>' + c + "</span></div>";
+    lh += "<span>" + n + "</span>";
+  }
+  bars.innerHTML = bh; labs.innerHTML = lh;
+  renderSettings();
+}
+function renderSettings(){
+  const card = $("settingsCard");
+  const ats = atsPays(settings);
+  card.innerHTML =
+    '<div class="setrow"><div>ATS paytable<div class="desc">Small/Tall and Make \'Em All payouts</div></div>' +
+      '<select class="btn" id="setAts"><option value="generous">Generous · 34:1 / 175:1</option><option value="standard">Standard · 30:1 / 150:1</option></select></div>' +
+    '<div class="setrow"><div>Fire Bet cap<div class="desc">Maximum Fire Bet stake at this table</div></div>' +
+      '<select class="btn" id="setFire"><option value="5">$5</option><option value="25">$25</option></select></div>' +
+    '<div class="setrow"><div>Props stay up<div class="desc">A winning prop collects profit only and stays up on its original stake until you take it down or it is cleared normally. Never a re-up. Off: one-roll props clear after every roll.</div></div>' +
+      '<label class="switch"><input type="checkbox" id="setProps"><span class="tr"></span></label></div>' +
+    '<div class="setrow"><div>Coach narration<div class="desc">Dealer line explains every bet the first time you place it</div></div>' +
+      '<label class="switch"><input type="checkbox" id="setCoach"><span class="tr"></span></label></div>' +
+    '<div class="setrow" style="border-bottom:none"><div>Theme<div class="desc">This page keeps its own light and dark palettes</div></div>' +
+      '<select class="btn" id="setTheme"><option value="dark">Dark</option><option value="light">Light</option></select></div>';
+  $("setAts").value = settings.atsVariant;
+  $("setFire").value = String(settings.fireCap);
+  $("setProps").checked = settings.propsStayUp;
+  $("setCoach").checked = settings.coach;
+  $("setTheme").value = settings.theme;
+  $("setAts").addEventListener("change", (e)=>{ settings.atsVariant = e.target.value; save(); render(); });
+  $("setFire").addEventListener("change", (e)=>{ settings.fireCap = Number(e.target.value); save(); render(); });
+  $("setProps").addEventListener("change", (e)=>{ settings.propsStayUp = e.target.checked; save(); render(); });
+  $("setCoach").addEventListener("change", (e)=>{ settings.coach = e.target.checked; save(); });
+  $("setTheme").addEventListener("change", (e)=>{ settings.theme = e.target.value; save(); render(); });
+}
+
+/* ---------------- wiring ---------------- */
+function buyIn(){
+  bankroll = round2(bankroll + 500);
+  say(["Buy-in: another $500 on the rail. Good luck."]);
+  save(); render();
+}
+function switchView(v){
+  view = v;
+  for(const name of ["table","drills","odds","stats"]) $("view-" + name).hidden = name !== v;
+  document.querySelectorAll(".tabs button").forEach((b)=>b.classList.toggle("sel", b.getAttribute("data-view") === v));
+  $("controlsBar").style.display = v === "table" ? "" : "none";
+  if(v === "drills" && !currentDrill) newDrill();
+  if(v === "drills") renderDrillScore();
+  if(v === "odds") renderOdds();
+  if(v === "stats") renderStats();
+  window.scrollTo(0, 0);
+}
+function init(){
+  load();
+  // chip rack
+  const rack = $("chipRack");
+  for(const c of CHIPS){
+    const btn = document.createElement("button");
+    btn.className = "chipbtn " + CHIP_CLASS[c] + (c === chip ? " sel" : "");
+    btn.textContent = c;
+    btn.setAttribute("aria-label", "Chip " + money(c));
+    btn.addEventListener("click", ()=>{
+      chip = c;
+      rack.querySelectorAll(".chipbtn").forEach((x)=>x.classList.remove("sel"));
+      btn.classList.add("sel");
+    });
+    rack.appendChild(btn);
+  }
+  document.querySelectorAll(".modes button").forEach((b)=>{
+    b.addEventListener("click", ()=>{
+      mode = b.getAttribute("data-mode");
+      document.querySelectorAll(".modes button").forEach((x)=>x.classList.toggle("sel", x === b));
+    });
+  });
+  document.querySelectorAll(".tabs button").forEach((b)=>{
+    b.addEventListener("click", ()=>switchView(b.getAttribute("data-view")));
+  });
+  $("themeBtn").addEventListener("click", ()=>{ settings.theme = settings.theme === "dark" ? "light" : "dark"; save(); render(); });
+  $("buyInBtn").addEventListener("click", buyIn);
+  $("buyInBtn2").addEventListener("click", buyIn);
+  $("rollBtn").addEventListener("click", doRoll);
+  $("autoBtn").addEventListener("click", ()=>{
+    auto = !auto;
+    $("autoBtn").classList.toggle("on", auto);
+    $("autoBtn").textContent = auto ? "Auto ✓" : "Auto";
+  });
+  $("bonusBar").addEventListener("click", ()=>{ bonusOpen = !bonusOpen; renderBonus(); });
+  $("propsBar").addEventListener("click", ()=>{ propsOpen = !propsOpen; renderProps(); });
+  $("hopBar").addEventListener("click", ()=>{ hopOpen = !hopOpen; renderProps(); });
+  $("comeSpot").addEventListener("click", ()=>tapCome("come"));
+  $("fieldSpot").addEventListener("click", ()=>tapSimple("field", "field"));
+  $("anySevenSpot").addEventListener("click", ()=>tapSimple("anySeven", "anySeven"));
+  $("anyCrapsSpot").addEventListener("click", ()=>tapSimple("anyCraps", "anyCraps"));
+  $("hornSpot").addEventListener("click", ()=>tapSimple("horn", "horn"));
+  $("ceSpot").addEventListener("click", ()=>tapSimple("ce", "ce"));
+  $("passOddsSpot").addEventListener("click", ()=>tapOdds("passOdds"));
+  $("dontOddsSpot").addEventListener("click", ()=>tapOdds("dontPassOdds"));
+  $("dontPassSpot").addEventListener("click", ()=>tapSimple("dontPass", "dontPass"));
+  $("passSpot").addEventListener("click", ()=>tapSimple("pass", "pass"));
+  $("infoClose").addEventListener("click", ()=>{ $("infoModal").hidden = true; });
+  $("infoModal").addEventListener("click", (e)=>{ if(e.target === $("infoModal")) $("infoModal").hidden = true; });
+  $("simBtn").addEventListener("click", ()=>{
+    const dist = {};
+    for(let i = 0; i < 1000; i++){ const r = rollDice(); const t = r[0] + r[1]; dist[String(t)] = (dist[String(t)] || 0) + 1; }
+    const chi2 = chiSquareTotals(dist, 1000);
+    const sevens = dist["7"] || 0;
+    $("simOut").textContent = " 1,000 fresh rolls: chi-square " + chi2.toFixed(2) + " (fair under 18.31 at p = 0.05) · sevens " + sevens + " of 1,000 (expected ≈167). This check does not touch your game or stats.";
+  });
+  $("resetBtn").addEventListener("click", ()=>{ $("resetConfirm").hidden = false; });
+  $("resetNo").addEventListener("click", ()=>{ $("resetConfirm").hidden = true; });
+  $("resetYes").addEventListener("click", ()=>{
+    bankroll = 500; settings = Object.assign({}, defaultSettings); stats = emptyStats();
+    table = freshTable(1); history = []; dice = [3,4]; nextComeId = 1;
+    coachLog = ["Fresh table. $500 buy-in, place your bets."];
+    try{ localStorage.removeItem(LS_KEY); }catch(e){}
+    $("resetConfirm").hidden = true;
+    save(); render();
+  });
+  render();
+}
+init();
+</script>
+</body>
+</html>
