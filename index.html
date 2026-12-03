@@ -269,7 +269,7 @@ select.btn{appearance:auto}
             <div class="horncell"><div class="big">11</div><div class="sub">15:1</div></div>
             <div class="horncell"><div class="big">12</div><div class="sub">30:1</div></div>
           </div>
-          <div class="sub" style="margin-top:3px">HORN · one bet, four numbers · net +$27 on 2/12, +$12 on 3/11 per $4</div>
+          <div class="sub" style="margin-top:3px">HORN · $4 units · one roll · net +$27 on 2/12, +$12 on 3/11 per $4</div>
         </button></div>
         <div class="cewrap">
           <button class="spot" id="ceSpot"><div class="cecirc"><span>C</span><span>E</span></div><div class="sub">craps 3:1 · 11 pays 7:1 (net)</div></button>
@@ -453,6 +453,7 @@ function maxOddsMultiple(p){ if(p===4||p===10) return 3; if(p===5||p===9) return
 function round2(n){ return Math.round(n*100)/100; }
 function profit(amt, ratio){ return round2(amt*ratio[0]/ratio[1]); }
 function properPlaceAmount(n, amt){ if(n===6||n===8) return Math.floor(amt/6)*6; return amt; }
+function properHornAmount(amt){ return Math.floor(amt/4)*4; }
 function money(n){ const v = round2(n); const s = Number.isInteger(v) ? v.toLocaleString("en-US") : v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); return "$"+s; }
 function signedMoney(n){ if(n>0) return "+"+money(n); if(n<0) return "−"+money(-n); return "$0"; }
 
@@ -736,7 +737,7 @@ const BET_INFO = {
   anySeven:{name:"Any Seven",payout:"4:1",trueOdds:"5:1",edge:16.67,edgeLabel:"16.67%",blurb:"One roll, wins only on 7. The most likely single roll and still one of the worst bets in the casino: it pays 4:1 on a 5:1 shot. With 'Props stay up' on (the default), a win pays profit only and the bet stays up until a roll it does not win clears it or you take it down."},
   anyCraps:{name:"Any Craps",payout:"7:1",trueOdds:"8:1",edge:11.11,edgeLabel:"11.11%",blurb:"One roll, wins on 2, 3 or 12. Often used to hedge a Pass bet on the come-out, at a steep price. With 'Props stay up' on, a win pays profit only and the bet stays up."},
   ce:{name:"C&E (Craps and Eleven)",payout:"3:1 on craps, 7:1 on 11 (net, whole bet)",trueOdds:"5:1 against",edge:11.11,edgeLabel:"11.11%",blurb:"One roll, split in half: one half rides Any Craps (7:1 on that half), the other half rides the Eleven (15:1 on that half). One half always loses, so the whole bet nets 3:1 when 2, 3 or 12 rolls and 7:1 when 11 rolls."},
-  horn:{name:"Horn",payout:"30:1 on 2/12, 15:1 on 3/11 (per quarter)",trueOdds:"35:1 / 17:1 per number",edge:12.5,edgeLabel:"12.50%",blurb:"Four bets in one: equal quarters on 2, 3, 11 and 12 for one roll. One quarter can win while the other three lose, which is why the headline payout overstates it: a $4 Horn nets +$27 on the 2 or 12 and +$12 on the 3 or 11."},
+  horn:{name:"Horn",payout:"30:1 on 2/12, 15:1 on 3/11 (per quarter)",trueOdds:"35:1 / 17:1 per number",edge:12.5,edgeLabel:"12.50%",blurb:"Four bets in one: equal quarters on 2, 3, 11 and 12 for one roll. One quarter can win while the other three lose, which is why the headline payout overstates it: a $4 Horn nets +$27 on the 2 or 12 and +$12 on the 3 or 11. Casinos book the Horn in $4 units so each quarter is a whole dollar: hand over $5 and the dealer books a $4 Horn and $1 stays on your rail; $25 books $24 with $1 back. A $1 chip is under the $4 minimum proper bet and is refused."},
   prop:{name:"Single-number props (2, 3, 11, 12)",payout:"30:1 on 2/12, 15:1 on 3/11",trueOdds:"35:1 on 2/12, 17:1 on 3/11",edge:-1,edgeLabel:"13.89% (2/12), 11.11% (3/11)",blurb:"The four single-number spots in the center of a real layout. One roll on one exact total: the 2 and 12 have a single dice combination each and pay 30:1, the 3 and 11 have two combinations and pay 15:1."},
   atsSmall:{name:"ATS: Small",payout:"34:1",trueOdds:"35.1:1",edge:7.76,edgeLabel:"≈7.7%",blurb:"All of 2, 3, 4, 5 and 6 must roll before any 7. One seven at any point kills it. Placed before a shooter's first roll; it cannot be taken down."},
   atsTall:{name:"ATS: Tall",payout:"34:1",trueOdds:"35.1:1",edge:7.76,edgeLabel:"≈7.7%",blurb:"All of 8, 9, 10, 11 and 12 must roll before any 7. Mirror image of the Small."},
@@ -759,7 +760,7 @@ const ODDS_CHART = [
   {key:"anyCraps",name:"Any Craps",payout:"7:1",edge:11.11,edgeLabel:"11.11%"},
   {key:"ce",name:"C&E (Craps & Eleven)",payout:"3:1 craps / 7:1 eleven, net",edge:11.11,edgeLabel:"11.11%"},
   {key:"prop",name:"Single number 3 or 11",payout:"15:1",edge:11.11,edgeLabel:"11.11%"},
-  {key:"horn",name:"Horn",payout:"30:1 / 15:1 per quarter",edge:12.5,edgeLabel:"12.50%"},
+  {key:"horn",name:"Horn (booked in $4 units)",payout:"30:1 / 15:1 per quarter",edge:12.5,edgeLabel:"12.50%"},
   {key:"prop",name:"Single number 2 or 12",payout:"30:1",edge:13.89,edgeLabel:"13.89%"},
   {key:"hop",name:"Hop bets",payout:"15:1 / 30:1",edge:12.5,edgeLabel:"11.11%–13.89%"},
   {key:"anySeven",name:"Any Seven",payout:"4:1",edge:16.67,edgeLabel:"16.67%"},
@@ -1068,6 +1069,16 @@ function tapBox(n){
   const returned = round2(chip - proper);
   const placed = spend(proper, "place", "place", (bb)=>{ bb.place[String(n)] = round2((bb.place[String(n)] || 0) + proper); });
   if(placed && returned > 0) say(["Proper bet: "+money(chip)+" on the "+n+" books as "+money(proper)+". Place "+n+" pays 7:6 in $6 increments, so "+money(returned)+" goes back to your rail."]);
+}
+function tapHorn(){
+  const cur = table.bets.horn;
+  if(mode === "odds"){ setNotice("Odds mode: tap your Pass, Don't Pass, or a traveled Come bet to put odds behind it."); return; }
+  if(mode === "down"){ refund(cur, "horn", (bb)=>{ bb.horn = 0; }); return; }
+  const proper = properHornAmount(chip);
+  if(proper <= 0){ setNotice("Horn bets are booked in $4 units, so the minimum proper bet is $4. A "+money(chip)+" chip is under the $4 minimum; nothing was placed."); return; }
+  const returned = round2(chip - proper);
+  const placed = spend(proper, "horn", "horn", (bb)=>{ bb.horn = round2(bb.horn + proper); });
+  if(placed && returned > 0) say(["Proper bet: "+money(chip)+" on the Horn books as "+money(proper)+". Horn is booked in $4 units (a dollar on each of 2, 3, 11 and 12 per $4), so "+money(returned)+" goes back to your rail."]);
 }
 function tapHard(n){
   const cur = table.bets.hard[String(n)] || 0;
@@ -1820,7 +1831,7 @@ function init(){
   $("fieldSpot").addEventListener("click", ()=>tapSimple("field", "field"));
   $("anySevenSpot").addEventListener("click", ()=>tapSimple("anySeven", "anySeven"));
   $("anyCrapsSpot").addEventListener("click", ()=>tapSimple("anyCraps", "anyCraps"));
-  $("hornSpot").addEventListener("click", ()=>tapSimple("horn", "horn"));
+  $("hornSpot").addEventListener("click", ()=>tapHorn());
   $("ceSpot").addEventListener("click", ()=>tapSimple("ce", "ce"));
   $("passOddsSpot").addEventListener("click", ()=>tapOdds("passOdds"));
   $("dontOddsSpot").addEventListener("click", ()=>tapOdds("dontPassOdds"));
