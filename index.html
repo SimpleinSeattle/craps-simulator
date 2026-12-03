@@ -27,26 +27,47 @@ html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif;-webkit-tap-highlight-color:transparent}
 button{font-family:inherit;cursor:pointer;min-height:36px}
 .wrap{max-width:640px;margin:0 auto;padding:0 8px}
-/* ---------- header ribbon ---------- */
+/* ---------- merged ribbon: dice + context + bankroll on one line ---------- */
 header{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border)}
-.ribbon{display:flex;align-items:center;gap:14px;padding:6px 10px;max-width:640px;margin:0 auto}
-.ribbon .lab{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-family:Verdana,sans-serif}
-.ribbon .val{font-size:17px;font-weight:bold;font-variant-numeric:tabular-nums}
+.ribbon{display:flex;align-items:center;gap:7px;padding:6px 8px;max-width:640px;margin:0 auto;flex-wrap:nowrap}
+.ribbon .lab{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-family:Verdana,sans-serif;line-height:1.1;white-space:nowrap}
+.ribbon .val{font-size:14px;font-weight:bold;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
 .ribbon .val.gold{color:var(--gold-dim)}
 [data-theme="dark"] .ribbon .val.gold{color:var(--gold)}
-.themebtn{margin-left:auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:17px;flex:none}
-.buyinbtn{border:none;border-radius:999px;background:var(--gold);color:#231600;font-weight:bold;padding:0 14px;font-size:13px}
-/* ---------- dice strip ---------- */
-.dicestrip{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px 12px;margin:8px 0}
+.rfig{flex:none}
+#diceBox{display:flex;gap:4px;flex:none}
+.rtotal{font-size:19px;font-weight:bold;flex:none;font-variant-numeric:tabular-nums}
+.rphase{color:var(--dim);font-size:11px;font-family:Verdana,sans-serif;white-space:nowrap;flex:none}
+.rphase .ph-full{display:none}
+.rtrail{display:none}
+.themebtn{margin-left:auto;width:30px;height:30px;min-height:30px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;flex:none;padding:0}
+.buyinbtn{border:none;border-radius:999px;background:var(--gold);color:#231600;font-weight:bold;padding:0 9px;font-size:11px;min-height:30px;flex:none;white-space:nowrap}
+@media (min-width:560px){
+  .rphase .ph-short{display:none}
+  .rphase .ph-full{display:inline}
+  .rtrail{display:flex;gap:5px;align-items:center;flex:none}
+  .rtrail .titem{display:flex;gap:2px}
+  .rtrail .titem .die{width:17px;height:17px;border-radius:4px;padding:2px;box-shadow:none}
+}
+@media (min-width:560px) and (max-width:619px){
+  .rtrail .titem:nth-child(n+3){display:none}
+}
+@media (max-width:400px){
+  .ribbon{gap:5px;padding:6px 6px}
+  header #diceBox .die{width:30px;height:30px;padding:4px}
+  .rtotal{font-size:17px}
+  .rphase{font-size:10px}
+  .ribbon .val{font-size:13px}
+}
+/* ---------- dice ---------- */
 .die{width:52px;height:52px;background:#fffdf5;border-radius:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px;box-shadow:0 2px 6px rgba(0,0,0,.45);flex:none}
+#diceBox .die{width:32px;height:32px;border-radius:8px;padding:5px}
 .die.small{width:26px;height:26px;border-radius:6px;padding:3px;box-shadow:none}
 .die .pip{width:78%;height:78%;margin:auto;border-radius:50%;background:transparent}
 .die .pip.on{background:#191919}
 .die.rolling{animation:shake .12s infinite alternate}
 @keyframes shake{from{transform:rotate(-5deg) translateY(0)}to{transform:rotate(5deg) translateY(-3px)}}
 @media (prefers-reduced-motion: reduce){.die.rolling{animation:none}}
-.dicestrip .total{font-size:26px;font-weight:bold}
-.dicestrip .phase{color:var(--dim);font-size:13px;font-family:Verdana,sans-serif}
 /* ---------- felt ---------- */
 .felt{background:linear-gradient(180deg,var(--felt1),var(--felt2));border:2px solid var(--gold-dim);border-radius:18px;padding:8px;color:var(--cream);box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
 .felt button{color:inherit}
@@ -174,10 +195,14 @@ select.btn{appearance:auto}
 <body data-theme="dark">
 <header>
   <div class="ribbon">
-    <div><div class="lab">Bank</div><div class="val" id="rBank">$500</div></div>
-    <div><div class="lab">On Table</div><div class="val gold" id="rTable">$0</div></div>
-    <div><div class="lab">Last Roll</div><div class="val" id="rLast">—</div></div>
-    <button class="buyinbtn" id="buyInBtn" hidden>Buy in $500</button>
+    <div id="diceBox"></div>
+    <div class="rtotal" id="diceTotal">7</div>
+    <div class="rphase" id="dicePhase"><span class="ph-short">CO S1 R1</span><span class="ph-full">Come-out roll · Shooter 1 · roll 1</span></div>
+    <div class="rtrail" id="rollTrail" aria-hidden="true"></div>
+    <div class="rfig"><div class="lab">Bank</div><div class="val" id="rBank">$500</div></div>
+    <div class="rfig"><div class="lab">Table</div><div class="val gold" id="rTable">$0</div></div>
+    <div class="rfig"><div class="lab">Last</div><div class="val" id="rLast">—</div></div>
+    <button class="buyinbtn" id="buyInBtn" hidden>Buy $500</button>
     <button class="themebtn" id="themeBtn" aria-label="Toggle light or dark theme">☀</button>
   </div>
 </header>
@@ -185,13 +210,7 @@ select.btn{appearance:auto}
 <div class="wrap">
   <!-- ================= TABLE VIEW ================= -->
   <section id="view-table">
-    <div class="dicestrip">
-      <div id="diceBox" style="display:flex;gap:6px"></div>
-      <div class="total" id="diceTotal">7</div>
-      <div class="phase" id="dicePhase">Come-out roll · Shooter 1 · roll 1</div>
-    </div>
-
-    <div class="felt" id="felt">
+    <div class="felt" id="felt" style="margin-top:8px">
       <!-- BONUS bar -->
       <button class="bar bonusbar" id="bonusBar" aria-expanded="false">
         <span class="ttl">BONUS</span><span class="sum" id="bonusSum"></span><span class="chev" id="bonusChev">▾</span>
@@ -1185,8 +1204,13 @@ function dieHTML(v, small){
 function renderDice(isRolling){
   $("diceBox").innerHTML = dieHTML(dice[0]) + dieHTML(dice[1]);
   $("diceTotal").textContent = dice[0] + dice[1];
-  const phase = table.point === null ? "Come-out roll" : "Point is " + table.point;
-  $("dicePhase").textContent = phase + " · Shooter " + table.shooter + " · roll " + (table.rollsThisShooter + 1);
+  const rollNo = table.rollsThisShooter + 1;
+  const short = (table.point === null ? "CO" : "PT " + table.point) + " S" + table.shooter + " R" + rollNo;
+  const full = (table.point === null ? "Come-out roll" : "Point is " + table.point) + " · Shooter " + table.shooter + " · roll " + rollNo;
+  $("dicePhase").innerHTML = '<span class="ph-short"></span><span class="ph-full"></span>';
+  $("dicePhase").querySelector(".ph-short").textContent = short;
+  $("dicePhase").querySelector(".ph-full").textContent = full;
+  $("rollTrail").innerHTML = history.slice(1, 4).map((h)=>'<span class="titem">' + dieHTML(h.d1, true) + dieHTML(h.d2, true) + "</span>").join("");
 }
 function amtBadge(amt){ return amt > 0 ? '<span class="amt">'+money(amt)+"</span>" : ""; }
 function spotHTML(id, inner, amt){
